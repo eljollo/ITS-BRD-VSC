@@ -28,7 +28,7 @@
             "type": "cmsis-csolution.pyocd",
             "command": "pyocd",
             "options": {
-                "cwd": "${workspaceFolder}/Programs/Drehgeber",
+                "cwd": "${workspaceFolder}/Programs/BitmapDisplay",
                 "cwd": "${workspaceFolder}/Programs/GS_Aufgabe_1_neu"
             },
             "args": [
@@ -46,7 +46,7 @@
             "type": "cmsis-csolution.pyocd",
             "command": "pyocd",
             "options": {
-                "cwd": "${workspaceFolder}/Programs/Drehgeber",
+                "cwd": "${workspaceFolder}/Programs/BitmapDisplay",
                 "cwd": "${workspaceFolder}/Programs/GS_Aufgabe_1_neu"
             },
             "args": [
@@ -63,7 +63,7 @@
             "type": "cmsis-csolution.pyocd",
             "command": "pyocd",
             "options": {
-                "cwd": "${workspaceFolder}/Programs/Drehgeber",
+                "cwd": "${workspaceFolder}/Programs/BitmapDisplay",
                 "cwd": "${workspaceFolder}/Programs/GS_Aufgabe_1_neu"
             },
             "args": [
@@ -94,7 +94,7 @@
             "type": "shell",
             "command": "pyocd",
             "options": {
-                "cwd": "${workspaceFolder}/Programs/Drehgeber",
+                "cwd": "${workspaceFolder}/Programs/BitmapDisplay",
                 "cwd": "${workspaceFolder}/Programs/GS_Aufgabe_1_neu",
                 "shell": {
                     "executable": "cmd.exe",
