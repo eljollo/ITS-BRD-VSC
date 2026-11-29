@@ -10,6 +10,10 @@
 
 #ifndef _HEADERCHECK_H
 #define _HEADERCHECK_H
+
+// ========== INCLUDES ==========
+#include <stdint.h>
+
 /**
  ******************************************************************************
  * @author  Thomas Ramba, Matr.Num.: 2842594
@@ -23,9 +27,11 @@ int check_8_bit_rle_requirements(void);
 /**
  ******************************************************************************
  * @author  Thomas Ramba, Matr.Num.: 2842594
- * @brief   XXX.
- * @return  XXX.
+ * @brief   gibt die Differenz von ende der Palette bis Anfang des Pixelbereichs
+ * in Byte.
+ * @return  Fehlercode (definiert in errorhandler.h) oder bei Erfolg EOK.
  ******************************************************************************
  */
+int get_distance_to_pixels(uint32_t *distance_to_pixels);
 
 #endif

@@ -22,12 +22,13 @@
 
 #include "LCD_GUI.h"
 #include "LCD_Touch.h"
-#include "color_handling.h"
+#include "color_handling.h" // ===== NEW =====
+#include "display_output.h" // ===== NEW =====
 #include "error.h"
 #include "errorhandler.h" /* EOK */
 #include "fileHeader.h"   /* input_file_header */
 #include "fontsFLASH.h"
-#include "headercheck.h" // NEW
+#include "headercheck.h" // ===== NEW =====
 #include "init.h"
 #include "input.h" /* ask_transport, init_input */
 #include "usb_clock_config.h"
@@ -76,6 +77,7 @@ int main(void) {
       check_8_bit_rle_requirements();
       // liest, konvertiert, und speichert Palette
       read_convert_save_palette();
+
       // Ausgabe des Bildes
       //-- Printen der Werte Farbe
       // beim Printen der Werte Farbe in neuer tabelle über originalen 8 bit
