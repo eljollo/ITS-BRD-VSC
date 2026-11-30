@@ -18,4 +18,13 @@
  */
 int travel_distance_to_pixelstart(void);
 
+/**
+ ******************************************************************************
+ * @author  Thomas Ramba, Matr.Num.: 2842594
+ * @brief   XXX.
+ * @return  XXX.
+ ******************************************************************************
+ */
+int draw_on_display(void);
+
 #endif

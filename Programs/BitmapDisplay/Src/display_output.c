@@ -14,10 +14,12 @@
 #include "errorhandler.h"
 #include "headercheck.h"
 #include "input.h"
+#include "stdio.h"
+#include <stdbool.h>
 #include <stdint.h>
 
 // ========== KONSTANTEN ==========
-#define START_X_Y 0
+#define START_X 0
 
 // ========== VARIABLEN ==========
 static uint32_t distance_to_pixels;
@@ -26,8 +28,8 @@ static Coordinate pencil_tip;
 // ========== FUNKTIONEN ==========
 // KOORDINATEN INITIIEREN (x=0, y=0)
 void init_pencil(void) {
-   pencil_tip.x = START_X_Y;
-   pencil_tip.y = START_X_Y;
+   pencil_tip.x = START_X;
+   pencil_tip.y = LCD_Y_MAXPIXEL;
 }
 
 // AN DEN START DES PIXEL BEREICHS GEHEN
@@ -35,7 +37,7 @@ int travel_distance_to_pixelstart(void) {
    RETURN_ON_ERROR(get_distance_to_pixels(&distance_to_pixels));
    if (distance_to_pixels > 0) {
       for (uint32_t i = 0; i < distance_to_pixels; i++) {
-         nxt_chr();
+         CHECK_OR_RETURN(nxt_chr() != EOF, READ_ERR);
       }
    }
    return EOK;
@@ -55,8 +57,8 @@ int travel_distance_to_pixelstart(void) {
 // HILFSMETHODEN FÜR ESCAPE (erstes Byte==0)
 // 0x00 & 0x00 (new line)
 static void new_line(void) {
-   pencil_tip.x = START_X_Y;
-   pencil_tip.y++;
+   pencil_tip.x = START_X;
+   pencil_tip.y--;
 }
 
 // 0x00 & 0x02 (delta)
@@ -64,15 +66,23 @@ static void delta(void) {
    int first_byte = nxt_chr();
    int second_byte = nxt_chr();
    pencil_tip.x += first_byte;
-   pencil_tip.y += second_byte;
+   pencil_tip.y -= second_byte;
 }
 
-// BITMAP AUF DISPLAY DARSTELLEN
-int draw_on_display() {
+// BITMAP EINLESEN UND PIXEL MALEN
+static int draw_pixel(bool *bm_finished) {
    int first_byte = nxt_chr();
+   CHECK_OR_RETURN(first_byte != EOF, READ_ERR);
    int second_byte = nxt_chr();
+   CHECK_OR_RETURN(second_byte != EOF, READ_ERR);
+
+   *bm_finished = false;
+
    if (first_byte > 0x00) {
-      CHECK_OR_RETURN((uint32_t)second_byte <= palette_size, COL_TAB_ERR);
+      // HIER NOCH MIT WEITEREN SPEZIFIKATIONEN CHECKEN OB ENDE DES DISPLAYS
+      // BEREITS ERREICHT IST (LCD_X_MAXPIXEL & LCD_Y_MAXPIXEL aus
+      // LCD_general.h)
+      CHECK_OR_RETURN((uint32_t)second_byte < palette_size, COL_TAB_ERR);
       for (int i = 0; i < first_byte; i++) {
          GUI_drawPoint(pencil_tip, palette[second_byte], DOT_PIXEL_1X1,
                        DOT_FILL_AROUND);
@@ -83,9 +93,23 @@ int draw_on_display() {
       new_line();
    }
    if (first_byte == 0x00 && second_byte == 0x01) {
+      *bm_finished = true;
       return EOK;
    }
    if (first_byte == 0x00 && second_byte == 0x02) {
       delta();
    }
+   if (first_byte == 0x00 && second_byte > 0x02) { // ABSOLUTE MODUS
+   }
+   return EOK;
+}
+
+// BITMAP AUF DISPLAY DARSTELLEN
+int draw_on_display() {
+   init_pencil();
+   bool bm_finished = false;
+   while (!bm_finished) {
+      RETURN_ON_ERROR(draw_pixel(&bm_finished));
+   }
+   return EOK;
 }

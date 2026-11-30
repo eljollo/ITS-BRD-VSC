@@ -41,9 +41,11 @@ static int get_bfoffbits(uint32_t *offbits) {
 
 int get_distance_to_pixels(uint32_t *distance_to_pixels) {
    RETURN_ON_ERROR(get_bfoffbits(&offbits));
-   *distance_to_pixels =
-       offbits -
-       (sizeof(file_hdr_check) + sizeof(info_hdr_check) + (palette_size * 4));
+   uint32_t header_and_palette_size =
+       (sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER) +
+        (palette_size * sizeof(RGBQUAD)));
+   CHECK_OR_RETURN(offbits >= header_and_palette_size, FORMAT_ERR);
+   *distance_to_pixels = offbits - header_and_palette_size;
    return EOK;
 }
 

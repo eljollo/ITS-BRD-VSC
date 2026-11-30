@@ -62,6 +62,22 @@ int main(void) {
        BUTTON_S5); // erst S5 (PF5) startet die Uebertragung des ersten Bilds
 
    while (1) {
+      int status = input_file_header();
+      if (status == EOK) {
+         // Check, ob 8 Bit RLE Bedingungen erfüllt sind
+         status = check_8_bit_rle_requirements();
+      }
+      if (status == EOK) {
+         // liest, konvertiert, und speichert Palette
+         status = read_convert_save_palette();
+      }
+      if (status == EOK) {
+         status = travel_distance_to_pixelstart();
+      }
+      if (status == EOK) {
+         status = draw_on_display();
+      }
+
       /* Naechste Datei oeffnen, BITMAP-Header einlesen + pruefen und auf dem
          Display ausgeben; danach wartet input_file_header() selbst ohne
          Textausgabe auf S5 (PF5) und loescht dann das Display -- ein
@@ -72,11 +88,6 @@ int main(void) {
             S5 (PF5) fordert die naechste Datei an. */
          wait_for_s_i(BUTTON_S5);
       }
-      // TO DO / Funktionen:
-      // Check, ob 8 Bit RLE Bedingungen erfüllt sind
-      check_8_bit_rle_requirements();
-      // liest, konvertiert, und speichert Palette
-      read_convert_save_palette();
 
       // Ausgabe des Bildes
       //-- Printen der Werte Farbe
