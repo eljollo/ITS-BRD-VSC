@@ -8,15 +8,17 @@
  */
 
 // ========== INCLUDES ==========
+#include "display_output.h"
 #include "LCD_GUI.h"
 #include "LCD_general.h"
 #include "color_handling.h"
 #include "errorhandler.h"
 #include "headercheck.h"
 #include "input.h"
-#include "stdio.h"
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
+
 
 // ========== KONSTANTEN ==========
 #define START_X 0
@@ -26,8 +28,8 @@ static uint32_t distance_to_pixels;
 static Coordinate pencil_tip;
 
 // ========== FUNKTIONEN ==========
-// KOORDINATEN INITIIEREN (x=0, y=0)
-void init_pencil(void) {
+// KOORDINATEN INITIIEREN (x=0, y=320)
+static void init_pencil(void) {
    pencil_tip.x = START_X;
    pencil_tip.y = LCD_Y_MAXPIXEL;
 }
@@ -62,11 +64,15 @@ static void new_line(void) {
 }
 
 // 0x00 & 0x02 (delta)
-static void delta(void) {
+static int delta(void) {
    int first_byte = nxt_chr();
+   CHECK_OR_RETURN(first_byte != EOF, READ_ERR);
+
    int second_byte = nxt_chr();
+   CHECK_OR_RETURN(second_byte != EOF, READ_ERR);
    pencil_tip.x += first_byte;
    pencil_tip.y -= second_byte;
+   return EOK;
 }
 
 // BITMAP EINLESEN UND PIXEL MALEN
@@ -97,15 +103,26 @@ static int draw_pixel(bool *bm_finished) {
       return EOK;
    }
    if (first_byte == 0x00 && second_byte == 0x02) {
-      delta();
+      RETURN_ON_ERROR(delta());
    }
    if (first_byte == 0x00 && second_byte > 0x02) { // ABSOLUTE MODUS
+      for (int i = 0; i < second_byte; i++) {
+         int absolute_byte = nxt_chr();
+         CHECK_OR_RETURN(absolute_byte != EOF, READ_ERR);
+         CHECK_OR_RETURN((uint32_t)absolute_byte < palette_size, COL_TAB_ERR);
+         GUI_drawPoint(pencil_tip, palette[absolute_byte], DOT_PIXEL_1X1,
+                       DOT_FILL_AROUND);
+         pencil_tip.x++;
+      }
+      if (second_byte % 2 != 0) {
+         CHECK_OR_RETURN((nxt_chr() != EOF), READ_ERR);
+      }
    }
    return EOK;
 }
 
 // BITMAP AUF DISPLAY DARSTELLEN
-int draw_on_display() {
+int draw_on_display(void) {
    init_pencil();
    bool bm_finished = false;
    while (!bm_finished) {
