@@ -8,7 +8,9 @@
 
 #include "colors.h"
 #include "BMP_types.h"
+#include "input.h"
 #include <stdint.h>
+#include <stdbool.h>
 
 /**
  ******************************************************************************
@@ -36,13 +38,19 @@
  *  @author  Lasse Bruhn, Matr.-Nr.: 2880211
  *  @brief      liest 4 Bytes aus Palettenbereich der BMP-Datei, ruft mit diesem Wert farbkonvertierung(uint32_t color) auf,
                 und gibt den ermittelten 16Bit-Farbwert zurück
-*   @param  uint32_t color (eher was anderes)
+*   @param  uint32_t color (eher was anderes, void wahrscheinlich)
 *   @retval uint16_t color_val
  ******************************************************************************
  */
  uint16_t bytes_to_display() {
-    //byte-offset von dateistart bis pixelbereich ? wird durch nxt_chr()-Implementierung gesolved
-
+    //byte-offset von dateistart bis pixelbereich ? wird durch nxt_chr()-Implementierung gesolved(ggf. hier ermitteln)
+    uint32_t bytes_read = 0;
+        for(int i = 0; i < 4; i++) {
+            uint8_t current_byte = nxt_chr();
+            bytes_read = bytes_read << 8;                        //verschiebt aktuell gesetzten Wert um 1 Byte
+            bytes_read = bytes_read | current_byte; //schreibt gelesenes byte an niedrigstwertigstes byte von bytes_read
+        }
+        return farbkonvertierung(bytes_read);
  }
 
   /**
