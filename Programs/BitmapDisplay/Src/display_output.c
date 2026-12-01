@@ -19,7 +19,6 @@
 #include <stdint.h>
 #include <stdio.h>
 
-
 // ========== KONSTANTEN ==========
 #define START_X 0
 
@@ -90,8 +89,10 @@ static int draw_pixel(bool *bm_finished) {
       // LCD_general.h)
       CHECK_OR_RETURN((uint32_t)second_byte < palette_size, COL_TAB_ERR);
       for (int i = 0; i < first_byte; i++) {
-         GUI_drawPoint(pencil_tip, palette[second_byte], DOT_PIXEL_1X1,
-                       DOT_FILL_AROUND);
+         if (pencil_tip.x < LCD_X_MAXPIXEL && pencil_tip.y >= LCD_Y) {
+            GUI_drawPoint(pencil_tip, palette[second_byte], DOT_PIXEL_1X1,
+                          DOT_FILL_AROUND);
+         }
          pencil_tip.x++;
       }
    }
@@ -110,8 +111,10 @@ static int draw_pixel(bool *bm_finished) {
          int absolute_byte = nxt_chr();
          CHECK_OR_RETURN(absolute_byte != EOF, READ_ERR);
          CHECK_OR_RETURN((uint32_t)absolute_byte < palette_size, COL_TAB_ERR);
-         GUI_drawPoint(pencil_tip, palette[absolute_byte], DOT_PIXEL_1X1,
-                       DOT_FILL_AROUND);
+         if (pencil_tip.x < LCD_X_MAXPIXEL && pencil_tip.y >= LCD_Y) {
+            GUI_drawPoint(pencil_tip, palette[absolute_byte], DOT_PIXEL_1X1,
+                          DOT_FILL_AROUND);
+         }
          pencil_tip.x++;
       }
       if (second_byte % 2 != 0) {

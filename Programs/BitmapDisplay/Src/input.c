@@ -82,7 +82,7 @@ enum MenuRow {
    MENU_ROW_S6 = 4,       /* S6 (PF6) = UART-via-USB */
    MENU_ROW_WAIT = 6,     /* "Bitte Taster druecken ..." */
    MENU_ROW_SELECTED = 8, /* "Gewaehlt: ..." */
-   MENU_ROW_S5_HINT = 10, /* S5-Hinweistext */
+   MENU_ROW_S5_HINT = 10  /* S5-Hinweistext */
 };
 
 /* ========================================================================== */
