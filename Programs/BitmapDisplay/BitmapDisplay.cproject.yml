@@ -187,9 +187,9 @@ project:
     - group: Program/User/Inc
       files:
         - file: ../../ITS_BRD_LIB/Inc/lcd.h
-        # - file: Inc/display_output_tom.h
-        # - file: Inc/color_handling_tom.h
-        # - file: Inc/headercheck_tom.h
+        - file: Inc/display_output_tom.h
+        - file: Inc/color_handling_tom.h
+        - file: Inc/headercheck_tom.h
 
     # Benutzerdefinierte Programmdateien
     - group: Program/User/Src
