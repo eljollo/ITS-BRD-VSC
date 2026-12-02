@@ -199,10 +199,7 @@ project:
         - file: Src/byte_io.c
         - file: Src/byte_io_usb.c
         - file: Src/byte_io_uart.c
-        - file: Src/color_handling.c
-        - file: Src/display_output.c
         - file: Src/ringbuf.c
-        - file: Src/headercheck.c
         - file: Src/headers.c
         - file: Src/fileHeader.c
         - file: Src/errorhandler.c
@@ -211,6 +208,9 @@ project:
         - file: Src/usbd_cdc_if.c
         - file: Src/usbd_conf.c
         - file: Src/usbd_desc.c
+        - file: Src/color_handling.c
+        - file: Src/display_output.c
+        - file: Src/headercheck.c
 
   components:
     - component: ARM::CMSIS:CORE
