@@ -22,13 +22,13 @@
 
 #include "LCD_GUI.h"
 #include "LCD_Touch.h"
-#include "color_handling.h" // ===== NEW =====
-#include "display_output.h" // ===== NEW =====
+#include "color_handling_tom.h" // ===== NEW =====
+#include "display_output_tom.h" // ===== NEW =====
 #include "error.h"
 #include "errorhandler.h" /* EOK */
 #include "fileHeader.h"   /* input_file_header */
 #include "fontsFLASH.h"
-#include "headercheck.h" // ===== NEW =====
+#include "headercheck_tom.h" // ===== NEW =====
 #include "init.h"
 #include "input.h" /* ask_transport, init_input */
 #include "usb_clock_config.h"

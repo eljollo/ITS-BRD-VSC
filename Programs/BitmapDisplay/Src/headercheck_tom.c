@@ -9,7 +9,7 @@
 
 // ========== INCLUDES ==========
 #include "BMP_types.h"
-#include "color_handling.h"
+#include "color_handling_tom.h"
 #include "errorhandler.h"
 #include "headers.h"
 #include <stdint.h>

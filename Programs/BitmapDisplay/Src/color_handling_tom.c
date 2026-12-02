@@ -9,13 +9,12 @@
  ******************************************************************************
  */
 // ========== INCLUDES ==========
-#include "color_handling.h"
+#include "color_handling_tom.h"
 #include "BMP_types.h"
 #include "errorhandler.h"
 #include "headers.h"
 #include "input.h"
 #include <stdint.h>
-
 
 // ========== KONSTANTEN ==========
 #define RIGHT_SHIFT_RED_N_BLUE 3

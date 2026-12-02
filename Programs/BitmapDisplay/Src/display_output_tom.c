@@ -8,12 +8,12 @@
  */
 
 // ========== INCLUDES ==========
-#include "display_output.h"
+#include "display_output_tom.h"
 #include "LCD_GUI.h"
 #include "LCD_general.h"
-#include "color_handling.h"
+#include "color_handling_tom.h"
 #include "errorhandler.h"
-#include "headercheck.h"
+#include "headercheck_tom.h"
 #include "input.h"
 #include <stdbool.h>
 #include <stdint.h>
