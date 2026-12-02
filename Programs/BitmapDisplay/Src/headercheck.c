@@ -9,15 +9,13 @@
 
 /**
  ******************************************************************************
- * @file    colors.h
+ * @file    headercheck.h
  * @author  Lasse Bruhn, Matr.-Nr.: 2880211, Thomas Ramba Matr.nr.:
  * @brief   prüft anhand der ausgelesenen header-Infos, ob biBitCount == 8 und biCompression == 1
             holt Werte in structs file_hdr, info_hdr, holt aus diesen biCompression, biBitCount 
             und vergleicht diese mit Konstanten
  ******************************************************************************
  */
-
-
 
 int check_correct_format(BITMAPINFOHEADER *info_hdr) {
 

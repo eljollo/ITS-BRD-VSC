@@ -74,13 +74,6 @@ int main(void) {
          wait_for_s_i(BUTTON_S5);
       }
       else {
-         /*Platzhalter für Aufrufe der Funktionen für Farbkonvertierung und
-         Bildausgabe:
-
-
-         fill_farbpalette();
-         display_bitmap_per_pixel(void);
-         */
          check_correct_format( &info_hdr2);
          fill_farbpalette();
          display_bitmap_per_pixel();

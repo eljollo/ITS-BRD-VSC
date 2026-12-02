@@ -1,3 +1,6 @@
+#include "BMP_types.h"
+#include "LCD_GUI.h"
+#include "LCD_general.h"
 #include "MS_basetypes.h"
 #include <colors.h>
 #include <stdbool.h>
@@ -15,6 +18,16 @@
  */
 
  /**
+ ******************************************************************************
+ *          
+ *  @author  Lasse Bruhn, Matr.-Nr.: 2880211
+ *  @brief   Parameter für GUI_drawPoint(). Enthält Koordinaten, an denen auf dem
+             Display zuletzt mit drawPixel-Funktionen gezeichnet wurde.
+ ******************************************************************************
+*/
+static Coordinate displayGoTo = {.x = 0, .y = 0}; 
+
+/**
  ******************************************************************************
  *          
  *  @author  Lasse Bruhn, Matr.-Nr.: 2880211
@@ -115,4 +128,4 @@ void draw_pixel_absolute02(void);
 *   @retval erstmal void
  ******************************************************************************
  */ 
-void display_bitmap_per_pixel(void);
+int display_bitmap_per_pixel();
