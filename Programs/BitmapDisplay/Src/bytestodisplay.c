@@ -20,6 +20,7 @@
 #include "colors.h"
 #include "lcd.h"
 #include <stdint.h>
+#include <stdio.h>
 
 
  /**
@@ -66,9 +67,9 @@ void match_bitmap_size(LONG bi_height, LONG bi_width) {
  */
  void draw_pixel_encoded(uint8_t byte1, uint8_t byte2) {
   for (int i = 0; i<byte1; i++) {
-    displayGoTo.x += i;
-    displayGoTo.y += i;
-    GUI_drawPoint(displayGoTo, farbpalette[byte2], DOT_PIXEL_1X1, DOT_FILL_RIGHTUP);
+    display_go_to.x += i;
+    display_go_to.y += i;
+    GUI_drawPoint(display_go_to, farbpalette[byte2], DOT_PIXEL_1X1, DOT_FILL_RIGHTUP);
   }
  }
 
@@ -99,9 +100,9 @@ void match_bitmap_size(LONG bi_height, LONG bi_width) {
   if (byte2 > 2) {
     for (int i = 0; i < byte2; i++) {
       uint8_t read_byte = nxt_chr();
-      displayGoTo.x += i;
-      displayGoTo.y += i;
-      GUI_drawPoint(displayGoTo, farbpalette[read_byte], DOT_PIXEL_1X1, DOT_FILL_RIGHTUP);
+      display_go_to.x += i;
+      display_go_to.y += i;
+      GUI_drawPoint(display_go_to, farbpalette[read_byte], DOT_PIXEL_1X1, DOT_FILL_RIGHTUP);
       //lcdGotoXY(displayGoTo.x, displayGoTo.y); //für draw-Funktionen benötigt?
     }
   }
@@ -118,9 +119,14 @@ void match_bitmap_size(LONG bi_height, LONG bi_width) {
  ******************************************************************************
  */ 
 //end of line
-void draw_pixel_absolute00(void) {}  
+void draw_pixel_absolute00(void) {
+  display_go_to.x = 0;
+}  
 //end of Bitmap (returns EOK and finishes display_bitmap_per_pixel()-Execution via the return-Statement)
-void draw_pixel_absolute01(void) {}  
+//return kommt vermutlich eher in drawPixel() 
+int draw_pixel_absolute01(void) {
+  return EOF;
+}  
  /**
  ******************************************************************************
  *          
@@ -136,9 +142,9 @@ void draw_pixel_absolute01(void) {}
  */ 
 void draw_pixel_absolute02(void) {
   uint8_t horizontal_offset = nxt_chr();
-  displayGoTo.x = displayGoTo.x + horizontal_offset;
+  display_go_to.x = display_go_to.x + horizontal_offset;
   uint8_t vertical_offset = nxt_chr();
-  displayGoTo.y = displayGoTo.y + vertical_offset;
+  display_go_to.y = display_go_to.y + vertical_offset;
 }
 
  /**
@@ -163,6 +169,27 @@ void draw_pixel_absolute02(void) {
   }
  }
 
+ /**
+ ******************************************************************************
+ *          
+ *  @author  Lasse Bruhn, Matr.-Nr.: 2880211
+ *  @brief  wird nach der Farbkonvertierung aufgerufen. 
+            Sorgt bei aufruf in main dafür, dass display_bitmap_per_pixel erst aufgerufen wird, wenn nxt_chr()
+            am Pixelbereich angelangt ist.
+*   @retval int errorhandling-Constants
+ ******************************************************************************
+*/
+int travel_distance_to_pixelstart(void) {
+   //RETURN_ON_ERROR(get_distance_to_pixels(&distance_to_pixels));
+   if (distance_to_pixels > 0) {
+      for (uint32_t i = 0; i < distance_to_pixels; i++) {
+         CHECK_OR_RETURN(nxt_chr() != EOF, READ_ERR);
+      }
+   }
+   return EOK;
+}
+
+
 /**
  ******************************************************************************
  *          
@@ -177,5 +204,5 @@ int display_bitmap_per_pixel() {
   match_bitmap_size(info_hdr2.biHeight, info_hdr2.biWidth);
   //for(i = 0; i<Pixeldatenende; i++) {}:
   draw_pixel(); 
-    return EOK;
+  return EOK;
 }

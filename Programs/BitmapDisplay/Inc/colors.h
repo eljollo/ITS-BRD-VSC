@@ -32,7 +32,7 @@ static uint16_t farbpalette[MAX_COLOR_TABLE_SIZE]; //wird mit fill_farbpalette b
 *   @retval uint16_t color_val
  ******************************************************************************
  */
- uint16_t bytes_to_display();
+ uint16_t bytes_to_convert();
 
   /**
  ******************************************************************************

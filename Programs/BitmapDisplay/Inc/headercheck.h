@@ -8,7 +8,7 @@
 
 /**
  ******************************************************************************
- * @file    colors.h
+ * @file    headercheck.h
  * @author  Lasse Bruhn, Matr.-Nr.: 2880211, Thomas Ramba Matr.nr.:
  * @brief   prüft anhand der ausgelesenen header-Infos, ob biBitCount == 8 und biCompression == 1
             holt Werte in structs file_hdr, info_hdr, holt aus diesen biCompression, biBitCount 
@@ -19,7 +19,38 @@
 #define BIBITCOUNT 8
 #define BICOMPRESSION 1
 static BITMAPINFOHEADER info_hdr2;
+static BITMAPFILEHEADER file_hdr;
+static uint32_t offbits;
+static uint32_t farbpalette_size;
+static uint32_t distance_to_pixels; //siehe get_distance_to_pixels(...)-Docs unten
 
 int check_correct_format(BITMAPINFOHEADER *info_hdr);
+
+/**
+ ******************************************************************************
+ * @file    headercheck.h
+ * @author  Lasse Bruhn, Matr.-Nr.: 2880211, Thomas Ramba Matr.nr.:
+ * @brief   
+ ******************************************************************************
+ */
+static int get_bfoffbits(uint32_t *offbits);
+
+/**
+ ******************************************************************************
+ * @file    headercheck.h
+ * @author  Lasse Bruhn, Matr.-Nr.: 2880211, Thomas Ramba Matr.nr.:
+ * @brief   speichert Größe der Farbpaletten-Sektion(biClrUsed) der aktuell verarbeiteten Bitmap(in Bytes)
+ ******************************************************************************
+ */
+ static int get_farbpalette_size(uint32_t *farbpalette_size);
+
+/**
+ ******************************************************************************
+ * @file    headercheck.h
+ * @author  Lasse Bruhn, Matr.-Nr.: 2880211, Thomas Ramba Matr.nr.:
+ * @brief   speichert distanz in bytes von palettenende bis zum start des Pixeldatenbereichs
+ ******************************************************************************
+*/
+int get_distance_to_pixels(uint32_t *distance_to_pixels);
 
 #endif

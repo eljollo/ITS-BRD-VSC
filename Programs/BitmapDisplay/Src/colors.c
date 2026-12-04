@@ -8,6 +8,7 @@
 
 #include "colors.h"
 #include "BMP_types.h"
+#include "headercheck.h"
 #include "input.h"
 #include <stdint.h>
 #include <stdbool.h>
@@ -42,7 +43,7 @@
 *   @retval uint16_t color_val
  ******************************************************************************
  */
- uint16_t bytes_to_display() {
+ uint16_t bytes_to_convert() {
     //byte-offset von dateistart bis pixelbereich ? wird durch nxt_chr()-Implementierung gesolved(ggf. hier ermitteln)
     uint32_t bytes_read = 0;
         for(int i = 0; i < 4; i++) {
@@ -60,13 +61,14 @@
  *  @brief      durchläuft Bytes im Palettenbereich der BMP-Datei und ruft dabei
                  (abh. von BITMAPINFOHEADER.abc ) bytes_to_display auf 
                  und schreibt Ergebnis in Array Farbpalette[current_index] von [0] - [255]
+                (Anm.: MAX_COLOR_TABLE_SIZE evtl. durch farbpalette_size ersetzen)
 *   @param  uint32_t color
 *   @retval uint16_t color_val
  ****************************************************************************** 
 */
 void fill_farbpalette() {
     for (uint8_t i=0; i >= MAX_COLOR_TABLE_SIZE - 1; i++) {
-        uint16_t color_val = bytes_to_display();
+        uint16_t color_val = bytes_to_convert();
         farbpalette[i] = color_val;
     }
 } 

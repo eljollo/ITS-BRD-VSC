@@ -3,6 +3,7 @@
 #include "LCD_general.h"
 #include "MS_basetypes.h"
 #include <colors.h>
+#include <headercheck.h>
 #include <stdbool.h>
 #include <stdint.h>
 /**
@@ -25,7 +26,7 @@
              Display zuletzt mit drawPixel-Funktionen gezeichnet wurde.
  ******************************************************************************
 */
-static Coordinate displayGoTo = {.x = 0, .y = 0}; 
+static Coordinate display_go_to = {.x = 0, .y = 0}; 
 
 /**
  ******************************************************************************
@@ -90,7 +91,7 @@ void match_bitmap_size(LONG bi_height, LONG bi_width);
 //end of line
 void draw_pixel_absolute00(void);   
 //end of Bitmap (returns EOK and finishes display_bitmap_per_pixel()-Execution via the return-Statement)
-void draw_pixel_absolute01(void);  
+int draw_pixel_absolute01(void);  
  /**
  ******************************************************************************
  *          
@@ -117,6 +118,16 @@ void draw_pixel_absolute02(void);
  ******************************************************************************
  */ 
  void draw_pixel(void);
+
+ /**
+ ******************************************************************************
+ *          
+ *  @author  Lasse Bruhn, Matr.-Nr.: 2880211
+ *  @brief  
+*   @retval ruft, je nach Wert von  distance_to_pixels, nxt_chr() auf, bis am Start des Pixelbereiches angelangt
+ ******************************************************************************
+*/
+int travel_distance_to_pixelstart(void);
 
   /**
  ******************************************************************************

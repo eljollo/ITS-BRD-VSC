@@ -19,6 +19,7 @@
  *               (egal wie lange) genuegt; die naechste Schleifeniteration
  *               liest das Bild ueber open_nxt_file() ein
  *
+ *        Danach folgen eigene Implementierungen
  ******************************************************************************
  */
 
@@ -73,10 +74,15 @@ int main(void) {
             S5 (PF5) fordert die naechste Datei an. */
          wait_for_s_i(BUTTON_S5);
       }
+      //eigener Teil. Prüft, ob übergebene Bitmap im RLE8-Format ist und gibt diese dann auf LCD-Display aus.
       else {
-         check_correct_format( &info_hdr2);
-         fill_farbpalette();
-         display_bitmap_per_pixel();
+         if (check_correct_format( &info_hdr2) == EOK) {
+            get_distance_to_pixels(&distance_to_pixels);
+            fill_farbpalette();
+            travel_distance_to_pixelstart();
+            display_bitmap_per_pixel();
+         }
+         
       }
    }
 }

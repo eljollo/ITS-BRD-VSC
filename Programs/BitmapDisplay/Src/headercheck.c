@@ -2,6 +2,7 @@
 #include "BMP_types.h"
 #include "MS_basetypes.h"
 #include "errorhandler.h"
+#include "headers.h"
 #include <headercheck.h>
 #include <stdint.h>
 
@@ -23,3 +24,48 @@ int check_correct_format(BITMAPINFOHEADER *info_hdr) {
     CHECK_OR_RETURN(info_hdr->biBitCount==BIBITCOUNT && info_hdr->biCompression==BICOMPRESSION, UNSUPPORTED_FORMAT_ERR);
     return EOK;
 } 
+
+
+/**
+ ******************************************************************************
+ * @file    headercheck.h
+ * @author  Lasse Bruhn, Matr.-Nr.: 2880211, Thomas Ramba Matr.nr.:
+ * @brief   speichert bit-offset
+ ******************************************************************************
+ */
+static int get_bfoffbits(uint32_t *offbits) {
+   RETURN_ON_ERROR(get_file_hdr(&file_hdr));
+   *offbits = file_hdr.bfOffBits;
+   return EOK;
+}
+
+/**
+ ******************************************************************************
+ * @file    headercheck.h
+ * @author  Lasse Bruhn, Matr.-Nr.: 2880211, Thomas Ramba Matr.nr.:
+ * @brief   speichert groeße der farbpalette
+ ******************************************************************************
+ */
+ static int get_farbpalette_size(uint32_t *farbpalette_size) {
+    RETURN_ON_ERROR(get_info_hdr(&info_hdr2));
+    *farbpalette_size = info_hdr2.biClrUsed;
+    return EOK;
+ }
+
+/**
+ ******************************************************************************
+ * @file    headercheck.h
+ * @author  Lasse Bruhn, Matr.-Nr.: 2880211, Thomas Ramba Matr.nr.:
+ * @brief   speichert distanz in bytes von Paletten-Ende bis zum start des Pixelbereichs
+ ******************************************************************************
+*/
+int get_distance_to_pixels(uint32_t *distance_to_pixels) {
+   RETURN_ON_ERROR(get_bfoffbits(&offbits));
+   uint32_t header_and_palette_size =
+       (sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER) +
+        (farbpalette_size * sizeof(RGBQUAD)));
+   CHECK_OR_RETURN(offbits >= header_and_palette_size, FORMAT_ERR);
+   *distance_to_pixels = offbits - header_and_palette_size;
+   return EOK;
+}
+
