@@ -50,7 +50,7 @@ static Coordinate display_go_to = {.x = 0, .y = 0};
 *   @retval erstmal void
  ******************************************************************************
  */
-void match_bitmap_size(LONG bi_height, LONG bi_width);
+int match_bitmap_size(LONG bi_height, LONG bi_width);
 
  /**
  ******************************************************************************
@@ -62,7 +62,7 @@ void match_bitmap_size(LONG bi_height, LONG bi_width);
 *   @retval erstmal void
  ******************************************************************************
  */
- void draw_pixel_encoded(uint8_t byte1, uint8_t byte2); 
+ int draw_pixel_encoded(uint8_t byte1, uint8_t byte2); 
 
  /**
  ******************************************************************************
@@ -76,7 +76,7 @@ void match_bitmap_size(LONG bi_height, LONG bi_width);
 *   @retval erstmal void
  ******************************************************************************
  */ 
- void draw_pixel_absolute(uint8_t byte2);
+ int draw_pixel_absolute(uint8_t byte2);
 
  /**
  ******************************************************************************
@@ -89,7 +89,7 @@ void match_bitmap_size(LONG bi_height, LONG bi_width);
  ******************************************************************************
  */ 
 //end of line
-void draw_pixel_absolute00(void);   
+int draw_pixel_absolute00(void);   
 //end of Bitmap (returns EOK and finishes display_bitmap_per_pixel()-Execution via the return-Statement)
 int draw_pixel_absolute01(void);  
  /**
@@ -104,7 +104,7 @@ int draw_pixel_absolute01(void);
 *   @retval erstmal void
  ******************************************************************************
  */ 
-void draw_pixel_absolute02(void);   
+int draw_pixel_absolute02(void);   
 
  /**
  ******************************************************************************
@@ -117,7 +117,7 @@ void draw_pixel_absolute02(void);
 *   @retval erstmal void
  ******************************************************************************
  */ 
- void draw_pixel(void);
+ int draw_pixel(void);
 
  /**
  ******************************************************************************

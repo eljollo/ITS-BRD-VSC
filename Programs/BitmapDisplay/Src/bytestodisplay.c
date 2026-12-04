@@ -18,7 +18,6 @@
 #include "headercheck.h"
 #include "input.h"
 #include "colors.h"
-#include "lcd.h"
 #include <stdint.h>
 #include <stdio.h>
 
@@ -47,12 +46,13 @@
 *   @retval erstmal void
  ******************************************************************************
  */
-void match_bitmap_size(LONG bi_height, LONG bi_width) {
+int match_bitmap_size(LONG bi_height, LONG bi_width) {
   if (check_bitmap_size(bi_height, bi_width) != true) {
     //bild verkleinern, d.h. komprimieren, oder nicht darstellbaren Teil abschneiden(in teilaufgabe a))
     info_hdr2.biWidth = LCD_X_MAXPIXEL;
     info_hdr2.biHeight = LCD_Y_MAXPIXEL;
   }
+  return EOK;
 }
 
  /**
@@ -65,12 +65,13 @@ void match_bitmap_size(LONG bi_height, LONG bi_width) {
 *   @retval erstmal void
  ******************************************************************************
  */
- void draw_pixel_encoded(uint8_t byte1, uint8_t byte2) {
+ int draw_pixel_encoded(uint8_t byte1, uint8_t byte2) {
   for (int i = 0; i<byte1; i++) {
     display_go_to.x += i;
     display_go_to.y += i;
     GUI_drawPoint(display_go_to, farbpalette[byte2], DOT_PIXEL_1X1, DOT_FILL_RIGHTUP);
   }
+  return EOK;
  }
 
   /**
@@ -85,19 +86,18 @@ void match_bitmap_size(LONG bi_height, LONG bi_width) {
 *   @retval erstmal void
  ******************************************************************************
  */ 
- void draw_pixel_absolute(uint8_t byte2) {
+ int draw_pixel_absolute(uint8_t byte2) {
   switch (byte2) {
     case 0:
-    draw_pixel_absolute00();
+    return draw_pixel_absolute00();
     break;
     case 1:
-    draw_pixel_absolute01();
+    return draw_pixel_absolute01();
     break;
     case 2:
-    draw_pixel_absolute02();
+    return draw_pixel_absolute02();
     break;
-  }
-  if (byte2 > 2) {
+    default:
     for (int i = 0; i < byte2; i++) {
       uint8_t read_byte = nxt_chr();
       display_go_to.x += i;
@@ -105,6 +105,7 @@ void match_bitmap_size(LONG bi_height, LONG bi_width) {
       GUI_drawPoint(display_go_to, farbpalette[read_byte], DOT_PIXEL_1X1, DOT_FILL_RIGHTUP);
       //lcdGotoXY(displayGoTo.x, displayGoTo.y); //für draw-Funktionen benötigt?
     }
+    return EOK;
   }
  }
 
@@ -119,8 +120,9 @@ void match_bitmap_size(LONG bi_height, LONG bi_width) {
  ******************************************************************************
  */ 
 //end of line
-void draw_pixel_absolute00(void) {
+int draw_pixel_absolute00(void) {
   display_go_to.x = 0;
+  return EOK;
 }  
 //end of Bitmap (returns EOK and finishes display_bitmap_per_pixel()-Execution via the return-Statement)
 //return kommt vermutlich eher in drawPixel() 
@@ -140,11 +142,12 @@ int draw_pixel_absolute01(void) {
 *   @retval erstmal void
  ******************************************************************************
  */ 
-void draw_pixel_absolute02(void) {
+int draw_pixel_absolute02(void) {
   uint8_t horizontal_offset = nxt_chr();
   display_go_to.x = display_go_to.x + horizontal_offset;
   uint8_t vertical_offset = nxt_chr();
   display_go_to.y = display_go_to.y + vertical_offset;
+  return EOK;
 }
 
  /**
@@ -158,15 +161,15 @@ void draw_pixel_absolute02(void) {
 *   @retval erstmal void
  ******************************************************************************
  */ 
- void draw_pixel(void) {
+ int draw_pixel(void) {
   uint8_t byte1 = nxt_chr();
   uint8_t byte2 = nxt_chr();
   if (byte1 == 0) {
-    draw_pixel_absolute(byte2);
+    return draw_pixel_absolute(byte2);
   }
-  else {
-    draw_pixel_encoded(byte1, byte2);
-  }
+  //else:
+  return draw_pixel_encoded(byte1, byte2);
+  
  }
 
  /**
@@ -196,14 +199,17 @@ int travel_distance_to_pixelstart(void) {
  *          
  *  @author  Lasse Bruhn, Matr.-Nr.: 2880211
  *  @brief  Gibt aktuell verarbeitetes Bild (pixelweise) auf LCD-Display aus.
-            Ruft dafür die obigen Funktionen auf.
+            Ruft dafür die obigen Funktionen auf, bzw. draw_pixel() solange auf, bis der return-Wert EOF (oder Fehlerkonstante) ist.
+            Arbeitet korrekt, wenn vorher travel_distance_to_pixelstart() aufgerufen wurde.
 *   @param  void
-*   @retval erstmal void
+*   @retval int draw_pixel_retval
  ******************************************************************************
  */ 
 int display_bitmap_per_pixel() {
   match_bitmap_size(info_hdr2.biHeight, info_hdr2.biWidth);
-  //for(i = 0; i<Pixeldatenende; i++) {}:
-  draw_pixel(); 
-  return EOK;
+  int draw_pixel_retval = EOK;
+  while (draw_pixel_retval != EOF){
+    draw_pixel_retval = draw_pixel();
+  }
+  return draw_pixel_retval;
 }
