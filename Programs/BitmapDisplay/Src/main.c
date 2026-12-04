@@ -74,15 +74,15 @@ int main(void) {
             S5 (PF5) fordert die naechste Datei an. */
          wait_for_s_i(BUTTON_S5);
       }
-      //eigener Teil. Prüft, ob übergebene Bitmap im RLE8-Format ist und gibt diese dann auf LCD-Display aus.
+      //eigener Teil. Prüft, ob übergebene Bitmap im RLE8-Format ist und gibt diese dann ggf. auf LCD-Display aus.
       else {
          if (check_correct_format( &info_hdr2) == EOK) {
+            get_farbpalette_size(&farbpalette_size);
             get_distance_to_pixels(&distance_to_pixels);
             fill_farbpalette();
             travel_distance_to_pixelstart();
             display_bitmap_per_pixel();
-         }
-         
+         } 
       }
    }
 }

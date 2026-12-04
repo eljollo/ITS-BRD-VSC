@@ -176,6 +176,7 @@ void draw_pixel_absolute02(void) {
  *  @brief  wird nach der Farbkonvertierung aufgerufen. 
             Sorgt bei aufruf in main dafür, dass display_bitmap_per_pixel erst aufgerufen wird, wenn nxt_chr()
             am Pixelbereich angelangt ist.
+            Überbrückt/durchläuft Bytes, die zwischen Palettenende und Pixelbereich liegen  
 *   @retval int errorhandling-Constants
  ******************************************************************************
 */

@@ -67,7 +67,7 @@
  ****************************************************************************** 
 */
 void fill_farbpalette() {
-    for (uint8_t i=0; i >= MAX_COLOR_TABLE_SIZE - 1; i++) {
+    for (uint8_t i=0; i >= farbpalette_size - 1; i++) {
         uint16_t color_val = bytes_to_convert();
         farbpalette[i] = color_val;
     }

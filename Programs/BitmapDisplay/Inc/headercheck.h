@@ -33,7 +33,7 @@ int check_correct_format(BITMAPINFOHEADER *info_hdr);
  * @brief   
  ******************************************************************************
  */
-static int get_bfoffbits(uint32_t *offbits);
+int get_bfoffbits(uint32_t *offbits);
 
 /**
  ******************************************************************************
@@ -42,7 +42,7 @@ static int get_bfoffbits(uint32_t *offbits);
  * @brief   speichert Größe der Farbpaletten-Sektion(biClrUsed) der aktuell verarbeiteten Bitmap(in Bytes)
  ******************************************************************************
  */
- static int get_farbpalette_size(uint32_t *farbpalette_size);
+ int get_farbpalette_size(uint32_t *farbpalette_size);
 
 /**
  ******************************************************************************

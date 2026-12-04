@@ -28,12 +28,13 @@ int check_correct_format(BITMAPINFOHEADER *info_hdr) {
 
 /**
  ******************************************************************************
- * @file    headercheck.h
  * @author  Lasse Bruhn, Matr.-Nr.: 2880211, Thomas Ramba Matr.nr.:
- * @brief   speichert bit-offset
+ * @brief   speichert bit-offset 
+ * @param speicheradresse für bit-offset
+ * @retval errorhandling-Konstante
  ******************************************************************************
  */
-static int get_bfoffbits(uint32_t *offbits) {
+int get_bfoffbits(uint32_t *offbits) {
    RETURN_ON_ERROR(get_file_hdr(&file_hdr));
    *offbits = file_hdr.bfOffBits;
    return EOK;
@@ -41,12 +42,13 @@ static int get_bfoffbits(uint32_t *offbits) {
 
 /**
  ******************************************************************************
- * @file    headercheck.h
  * @author  Lasse Bruhn, Matr.-Nr.: 2880211, Thomas Ramba Matr.nr.:
- * @brief   speichert groeße der farbpalette
+ * @brief   speichert groeße der farbpalette, bzw. anzahl der (genutzten) Farbeinträge
+ * @param   speicheradresse für Wert
+ * @retval  errorhandling-Konstante
  ******************************************************************************
  */
- static int get_farbpalette_size(uint32_t *farbpalette_size) {
+ int get_farbpalette_size(uint32_t *farbpalette_size) {
     RETURN_ON_ERROR(get_info_hdr(&info_hdr2));
     *farbpalette_size = info_hdr2.biClrUsed;
     return EOK;
@@ -54,9 +56,10 @@ static int get_bfoffbits(uint32_t *offbits) {
 
 /**
  ******************************************************************************
- * @file    headercheck.h
  * @author  Lasse Bruhn, Matr.-Nr.: 2880211, Thomas Ramba Matr.nr.:
  * @brief   speichert distanz in bytes von Paletten-Ende bis zum start des Pixelbereichs
+ * @param   speicheradresse für berechneten Wert
+ * @retval  errorhandling-Konstante
  ******************************************************************************
 */
 int get_distance_to_pixels(uint32_t *distance_to_pixels) {
