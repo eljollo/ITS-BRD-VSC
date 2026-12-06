@@ -24,6 +24,7 @@
  *  @author  Lasse Bruhn, Matr.-Nr.: 2880211
  *  @brief   Parameter für GUI_drawPoint(). Enthält Koordinaten, an denen auf dem
              Display zuletzt mit drawPixel-Funktionen gezeichnet wurde.
+             Quasi Ersatz für LcdGoToXY.
  ******************************************************************************
 */
 static Coordinate display_go_to = { .x = (POINT) 0,  .y = (POINT) 0}; 

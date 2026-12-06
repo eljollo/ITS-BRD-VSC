@@ -18,6 +18,9 @@
 
 #define BIBITCOUNT 8
 #define BICOMPRESSION 1
+/*globale Variablen, da verschiedene Module dieselben enthaltenen Werte benötigen
+  und ggf. einige davon ändern können/müssen.
+  Durch bessere Lösung ersetzen sobald möglich*/
 extern BITMAPINFOHEADER info_hdr2;
 extern BITMAPFILEHEADER file_hdr;
 extern uint32_t offbits;

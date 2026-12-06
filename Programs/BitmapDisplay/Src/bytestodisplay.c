@@ -13,11 +13,11 @@
 #include "LCD_general.h"
 #include "LCD_GUI.h"
  #include "MS_basetypes.h"
- #include "bytesToDisplay.h"
  #include "errorhandler.h"
 #include "headercheck.h"
 #include "input.h"
 #include "colors.h"
+#include "bytesToDisplay.h"
 #include <stdint.h>
 #include <stdio.h>
 
@@ -43,7 +43,7 @@
  *  @brief      ruft check_bitmap_size(int32_t bi_height, int32_t bi_width) auf 
                 und passt je nach return-Wert die Größe des darzustellenden Bildes an.
 *   @param  int32_t bi_height, int32_t bi_width, ggf. als LONG-parameter annehmen und dann auf int32_t casten
-*   @retval erstmal void
+*   @retval errorhandling-Constant
  ******************************************************************************
  */
 int match_bitmap_size(LONG bi_height, LONG bi_width) {
@@ -59,10 +59,12 @@ int match_bitmap_size(LONG bi_height, LONG bi_width) {
  ******************************************************************************
  *          
  *  @author  Lasse Bruhn, Matr.-Nr.: 2880211
- *  @brief      wird von draw_pixel() aufgerufen, wenn 1. gelesenes Byte nicht 0 ist.
-                zeichnet anzahl der in byte1 angegebenen Pixel hintereinander(in zeile) in Farbe farbpalette[byte2] auf Display
-*   @param  uint8_t byte1, uint8_t byte2
-*   @retval erstmal void
+ *  @brief   Nimmt (für GUI_drawPoint valide) xy-Koordinaten entgegen und zeichnet 
+             an diese einen Pixel in der Farbe, welche in der Farbpalette am übergebenen Index liegt.
+             Wird von restlichen draw-Funktionen zum Pixelzeichnen/Punktezeichnen benutzt, sofern nötig.
+*   @param  uint32_t x, uint32_t y, uint8_t color_index
+*   @retval void, da diese Funktion nur aufgerufen wird, wenn übergebene xy-Koordinate
+            valide ist(VALID_COORDINATE-Macro)
  ******************************************************************************
  */
 static void draw_pixel_if_visible(uint32_t x, uint32_t y, uint8_t color_index) {
@@ -74,6 +76,17 @@ static void draw_pixel_if_visible(uint32_t x, uint32_t y, uint8_t color_index) {
     GUI_drawPoint(pixel, farbpalette[color_index], DOT_PIXEL_1X1, DOT_FILL_AROUND);
   }
 }
+
+ /**
+ ******************************************************************************
+ *          
+ *  @author  Lasse Bruhn, Matr.-Nr.: 2880211
+ *  @brief      wird von draw_pixel() aufgerufen, wenn 1. gelesenes Byte nicht 0 ist.
+                zeichnet anzahl der in byte1 angegebenen Pixel hintereinander(in zeile) in Farbe farbpalette[byte2] auf Display
+*   @param  uint8_t byte1, uint8_t byte2
+*   @retval erstmal void,
+ ******************************************************************************
+ */
 
 int draw_pixel_encoded(uint8_t byte1, uint8_t byte2) {
   uint32_t start_x = display_go_to.x;
@@ -182,6 +195,7 @@ int draw_pixel_absolute02(void) {
 
   uint32_t next_x = (uint32_t)display_go_to.x + (uint8_t)horizontal_byte;
   int32_t next_y = (int32_t)display_go_to.y - (uint8_t)vertical_byte;
+  //overflow-check vor Casting auf POINT:
   CHECK_OR_RETURN((next_x <= UINT16_MAX) && (next_y >= 0) && (next_y <= UINT16_MAX), FORMAT_ERR);
 
   display_go_to.x = (POINT)next_x;
@@ -194,7 +208,7 @@ int draw_pixel_absolute02(void) {
  *          
  *  @author  Lasse Bruhn, Matr.-Nr.: 2880211
  *  @brief  Durchläuft Pixelbereich der BMP-Datei 
-            liest per nxt_chr() zwei Bytes ein, castet diese jew. evtl. zu uint8_t und ruft, je nachdem wie diese sind, 
+            liest per nxt_chr() zwei Bytes ein, castet diese jew. zu uint8_t und ruft, je nachdem wie diese sind, 
             entsprechend draw_pixel_encoded(uint8_t byte1, uint8_t byte2) oder draw_pixel_absolute(uint8_t byte2)
 *   @param  void
 *   @retval erstmal void
@@ -250,6 +264,7 @@ int travel_distance_to_pixelstart(void) {
  ******************************************************************************
  */ 
 int display_bitmap_per_pixel() {
+  //height-check evtl. nicht benötigt
   uint32_t visible_height = (uint32_t)info_hdr2.biHeight;
   if (visible_height > LCD_HEIGHT) {
     visible_height = LCD_HEIGHT;
@@ -257,6 +272,7 @@ int display_bitmap_per_pixel() {
   CHECK_OR_RETURN(visible_height > 0, HEADER_ERR);
   RETURN_ON_ERROR(match_bitmap_size(info_hdr2.biHeight, info_hdr2.biWidth));
 
+  //sorgt für startpunkt der Darstellung auf Display unten links
   display_go_to.x = 0;
   display_go_to.y = (POINT)(visible_height - 1);
   int draw_pixel_retval = EOK;
