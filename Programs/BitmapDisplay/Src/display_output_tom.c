@@ -30,7 +30,7 @@ static Coordinate pencil_tip;
 // KOORDINATEN INITIIEREN (x=0, y=320)
 static void init_pencil(void) {
    pencil_tip.x = START_X;
-   pencil_tip.y = LCD_Y_MAXPIXEL;
+   pencil_tip.y = LCD_Y_MAXPIXEL - 1;
 }
 
 // AN DEN START DES PIXEL BEREICHS GEHEN
@@ -83,13 +83,14 @@ static int draw_pixel(bool *bm_finished) {
 
    *bm_finished = false;
 
+   if (pencil_tip.y > LCD_HEIGHT) {
+   *bm_finished = true;
+   return EOK;
+   }
    if (first_byte > 0x00) {
-      // HIER NOCH MIT WEITEREN SPEZIFIKATIONEN CHECKEN OB ENDE DES DISPLAYS
-      // BEREITS ERREICHT IST (LCD_X_MAXPIXEL & LCD_Y_MAXPIXEL aus
-      // LCD_general.h)
       CHECK_OR_RETURN((uint32_t)second_byte < palette_size, COL_TAB_ERR);
       for (int i = 0; i < first_byte; i++) {
-         if (pencil_tip.x < LCD_X_MAXPIXEL && pencil_tip.y >= LCD_Y) {
+         if (pencil_tip.x < LCD_WIDTH && pencil_tip.y < LCD_HEIGHT) {
             GUI_drawPoint(pencil_tip, palette[second_byte], DOT_PIXEL_1X1,
                           DOT_FILL_AROUND);
          }
@@ -111,7 +112,7 @@ static int draw_pixel(bool *bm_finished) {
          int absolute_byte = nxt_chr();
          CHECK_OR_RETURN(absolute_byte != EOF, READ_ERR);
          CHECK_OR_RETURN((uint32_t)absolute_byte < palette_size, COL_TAB_ERR);
-         if (pencil_tip.x < LCD_X_MAXPIXEL && pencil_tip.y >= LCD_Y) {
+         if (pencil_tip.x < LCD_WIDTH && pencil_tip.y < LCD_HEIGHT) {
             GUI_drawPoint(pencil_tip, palette[absolute_byte], DOT_PIXEL_1X1,
                           DOT_FILL_AROUND);
          }
