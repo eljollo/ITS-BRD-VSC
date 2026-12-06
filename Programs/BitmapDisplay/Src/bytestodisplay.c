@@ -71,7 +71,7 @@ static void draw_pixel_if_visible(uint32_t x, uint32_t y, uint8_t color_index) {
       .x = (POINT)x,
       .y = (POINT)y
     };
-    GUI_drawPoint(pixel, farbpalette[color_index], DOT_PIXEL_1X1, DOT_FILL_RIGHTUP);
+    GUI_drawPoint(pixel, farbpalette[color_index], DOT_PIXEL_1X1, DOT_FILL_AROUND);
   }
 }
 
@@ -125,6 +125,10 @@ int draw_pixel_encoded(uint8_t byte1, uint8_t byte2) {
         draw_pixel_if_visible(start_x + i, row_y, (uint8_t)read_byte);
       }
 
+      if (0 != (byte2 & 1u)) {
+        CHECK_OR_RETURN(EOF != nxt_chr(), READ_ERR);
+      }
+
       display_go_to.x = (POINT)next_x;
       return EOK;
     }
@@ -143,9 +147,13 @@ int draw_pixel_encoded(uint8_t byte1, uint8_t byte2) {
  */ 
 //end of line
 int draw_pixel_absolute00(void) {
-  CHECK_OR_RETURN(display_go_to.y < UINT16_MAX, FORMAT_ERR);
   display_go_to.x = 0;
-  display_go_to.y++;
+  if (0 == display_go_to.y) {
+    display_go_to.y = LCD_HEIGHT;
+  }
+  else if (display_go_to.y < LCD_HEIGHT) {
+    display_go_to.y--;
+  }
   return EOK;
 }  
 //end of Bitmap (returns EOK and finishes display_bitmap_per_pixel()-Execution via the return-Statement)
@@ -173,8 +181,8 @@ int draw_pixel_absolute02(void) {
   CHECK_OR_RETURN(EOF != vertical_byte, READ_ERR);
 
   uint32_t next_x = (uint32_t)display_go_to.x + (uint8_t)horizontal_byte;
-  uint32_t next_y = (uint32_t)display_go_to.y + (uint8_t)vertical_byte;
-  CHECK_OR_RETURN((next_x <= UINT16_MAX) && (next_y <= UINT16_MAX), FORMAT_ERR);
+  int32_t next_y = (int32_t)display_go_to.y - (uint8_t)vertical_byte;
+  CHECK_OR_RETURN((next_x <= UINT16_MAX) && (next_y >= 0) && (next_y <= UINT16_MAX), FORMAT_ERR);
 
   display_go_to.x = (POINT)next_x;
   display_go_to.y = (POINT)next_y;
@@ -242,9 +250,15 @@ int travel_distance_to_pixelstart(void) {
  ******************************************************************************
  */ 
 int display_bitmap_per_pixel() {
+  uint32_t visible_height = (uint32_t)info_hdr2.biHeight;
+  if (visible_height > LCD_HEIGHT) {
+    visible_height = LCD_HEIGHT;
+  }
+  CHECK_OR_RETURN(visible_height > 0, HEADER_ERR);
+  RETURN_ON_ERROR(match_bitmap_size(info_hdr2.biHeight, info_hdr2.biWidth));
+
   display_go_to.x = 0;
-  display_go_to.y = 0;
-  match_bitmap_size(info_hdr2.biHeight, info_hdr2.biWidth);
+  display_go_to.y = (POINT)(visible_height - 1);
   int draw_pixel_retval = EOK;
   while (draw_pixel_retval != EOF){
     draw_pixel_retval = draw_pixel();

@@ -76,13 +76,13 @@ int main(void) {
       }
       //eigener Teil. Prüft, ob übergebene Bitmap im RLE8-Format ist und gibt diese dann ggf. auf LCD-Display aus.
       else {
+         GUI_clear(0);
          if (check_correct_format( &info_hdr2) == EOK) {
             get_farbpalette_size(&farbpalette_size);
             get_distance_to_pixels(&distance_to_pixels);
             fill_farbpalette();
             travel_distance_to_pixelstart();
             display_bitmap_per_pixel();
-            //LCD_clear(uint16_t Color);
          } 
       }
    }

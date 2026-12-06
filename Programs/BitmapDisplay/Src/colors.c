@@ -47,13 +47,15 @@ uint16_t farbpalette[MAX_COLOR_TABLE_SIZE];
  */
  uint16_t bytes_to_convert() {
     //byte-offset von dateistart bis pixelbereich ? wird durch nxt_chr()-Implementierung gesolved(ggf. hier ermitteln)
-    uint32_t bytes_read = 0;
-        for(int i = 0; i < 4; i++) {
-            uint8_t current_byte = nxt_chr();
-            bytes_read = bytes_read << 8;                        //verschiebt aktuell gesetzten Wert um 1 Byte
-            bytes_read = bytes_read | current_byte; //schreibt gelesenes byte an niedrigstwertigstes byte von bytes_read
-        }
-        return farbkonvertierung(bytes_read);
+    uint8_t blue = (uint8_t)nxt_chr();
+    uint8_t green = (uint8_t)nxt_chr();
+    uint8_t red = (uint8_t)nxt_chr();
+    uint8_t reserved = (uint8_t)nxt_chr();
+    uint32_t color = ((uint32_t)red << 24) |
+                     ((uint32_t)green << 16) |
+                     ((uint32_t)blue << 8) |
+                     reserved;
+    return farbkonvertierung(color);
  }
 
   /**
