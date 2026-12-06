@@ -18,11 +18,11 @@
 
 #define BIBITCOUNT 8
 #define BICOMPRESSION 1
-static BITMAPINFOHEADER info_hdr2;
-static BITMAPFILEHEADER file_hdr;
-static uint32_t offbits;
-static uint32_t farbpalette_size;
-static uint32_t distance_to_pixels; //siehe get_distance_to_pixels(...)-Docs unten
+extern BITMAPINFOHEADER info_hdr2;
+extern BITMAPFILEHEADER file_hdr;
+extern uint32_t offbits;
+extern uint32_t farbpalette_size;
+extern uint32_t distance_to_pixels;
 
 int check_correct_format(BITMAPINFOHEADER *info_hdr);
 

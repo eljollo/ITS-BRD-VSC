@@ -13,6 +13,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+uint16_t farbpalette[MAX_COLOR_TABLE_SIZE];
+
 /**
  ******************************************************************************
  *          
@@ -67,7 +69,7 @@
  ****************************************************************************** 
 */
 void fill_farbpalette() {
-    for (uint8_t i=0; i >= farbpalette_size - 1; i++) {
+    for (uint32_t i = 0; i < farbpalette_size; i++) {
         uint16_t color_val = bytes_to_convert();
         farbpalette[i] = color_val;
     }

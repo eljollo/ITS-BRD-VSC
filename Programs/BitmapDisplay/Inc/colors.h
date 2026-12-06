@@ -8,7 +8,7 @@
  ******************************************************************************
  */
 
-static uint16_t farbpalette[MAX_COLOR_TABLE_SIZE]; //wird mit fill_farbpalette bei jeder BMP-Verarbeitung neu befüllt
+extern uint16_t farbpalette[MAX_COLOR_TABLE_SIZE];
  
 /**
  ******************************************************************************

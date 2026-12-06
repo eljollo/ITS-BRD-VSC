@@ -82,6 +82,7 @@ int main(void) {
             fill_farbpalette();
             travel_distance_to_pixelstart();
             display_bitmap_per_pixel();
+            //LCD_clear(uint16_t Color);
          } 
       }
    }

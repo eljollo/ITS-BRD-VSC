@@ -26,7 +26,7 @@
              Display zuletzt mit drawPixel-Funktionen gezeichnet wurde.
  ******************************************************************************
 */
-static Coordinate display_go_to = {.x = 0, .y = 0}; 
+static Coordinate display_go_to = { .x = (POINT) 0,  .y = (POINT) 0}; 
 
 /**
  ******************************************************************************

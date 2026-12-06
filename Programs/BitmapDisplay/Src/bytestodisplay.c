@@ -65,14 +65,29 @@ int match_bitmap_size(LONG bi_height, LONG bi_width) {
 *   @retval erstmal void
  ******************************************************************************
  */
- int draw_pixel_encoded(uint8_t byte1, uint8_t byte2) {
-  for (int i = 0; i<byte1; i++) {
-    display_go_to.x += i;
-    display_go_to.y += i;
-    GUI_drawPoint(display_go_to, farbpalette[byte2], DOT_PIXEL_1X1, DOT_FILL_RIGHTUP);
+static void draw_pixel_if_visible(uint32_t x, uint32_t y, uint8_t color_index) {
+  if ((x < LCD_WIDTH) && (y < LCD_HEIGHT)) {
+    Coordinate pixel = {
+      .x = (POINT)x,
+      .y = (POINT)y
+    };
+    GUI_drawPoint(pixel, farbpalette[color_index], DOT_PIXEL_1X1, DOT_FILL_RIGHTUP);
   }
+}
+
+int draw_pixel_encoded(uint8_t byte1, uint8_t byte2) {
+  uint32_t start_x = display_go_to.x;
+  uint32_t row_y = display_go_to.y;
+  uint32_t next_x = start_x + byte1;
+  CHECK_OR_RETURN(next_x <= UINT16_MAX, FORMAT_ERR);
+
+  for (uint32_t i = 0; i < byte1; i++) {
+    draw_pixel_if_visible(start_x + i, row_y, byte2);
+  }
+
+  display_go_to.x = (POINT)next_x;
   return EOK;
- }
+}
 
   /**
  ******************************************************************************
@@ -98,14 +113,21 @@ int match_bitmap_size(LONG bi_height, LONG bi_width) {
     return draw_pixel_absolute02();
     break;
     default:
-    for (int i = 0; i < byte2; i++) {
-      uint8_t read_byte = nxt_chr();
-      display_go_to.x += i;
-      display_go_to.y += i;
-      GUI_drawPoint(display_go_to, farbpalette[read_byte], DOT_PIXEL_1X1, DOT_FILL_RIGHTUP);
-      //lcdGotoXY(displayGoTo.x, displayGoTo.y); //für draw-Funktionen benötigt?
+    {
+      uint32_t start_x = display_go_to.x;
+      uint32_t row_y = display_go_to.y;
+      uint32_t next_x = start_x + byte2;
+      CHECK_OR_RETURN(next_x <= UINT16_MAX, FORMAT_ERR);
+
+      for (uint32_t i = 0; i < byte2; i++) {
+        int read_byte = nxt_chr();
+        CHECK_OR_RETURN(EOF != read_byte, READ_ERR);
+        draw_pixel_if_visible(start_x + i, row_y, (uint8_t)read_byte);
+      }
+
+      display_go_to.x = (POINT)next_x;
+      return EOK;
     }
-    return EOK;
   }
  }
 
@@ -121,7 +143,9 @@ int match_bitmap_size(LONG bi_height, LONG bi_width) {
  */ 
 //end of line
 int draw_pixel_absolute00(void) {
+  CHECK_OR_RETURN(display_go_to.y < UINT16_MAX, FORMAT_ERR);
   display_go_to.x = 0;
+  display_go_to.y++;
   return EOK;
 }  
 //end of Bitmap (returns EOK and finishes display_bitmap_per_pixel()-Execution via the return-Statement)
@@ -143,10 +167,17 @@ int draw_pixel_absolute01(void) {
  ******************************************************************************
  */ 
 int draw_pixel_absolute02(void) {
-  uint8_t horizontal_offset = nxt_chr();
-  display_go_to.x = display_go_to.x + horizontal_offset;
-  uint8_t vertical_offset = nxt_chr();
-  display_go_to.y = display_go_to.y + vertical_offset;
+  int horizontal_byte = nxt_chr();
+  CHECK_OR_RETURN(EOF != horizontal_byte, READ_ERR);
+  int vertical_byte = nxt_chr();
+  CHECK_OR_RETURN(EOF != vertical_byte, READ_ERR);
+
+  uint32_t next_x = (uint32_t)display_go_to.x + (uint8_t)horizontal_byte;
+  uint32_t next_y = (uint32_t)display_go_to.y + (uint8_t)vertical_byte;
+  CHECK_OR_RETURN((next_x <= UINT16_MAX) && (next_y <= UINT16_MAX), FORMAT_ERR);
+
+  display_go_to.x = (POINT)next_x;
+  display_go_to.y = (POINT)next_y;
   return EOK;
 }
 
@@ -162,8 +193,13 @@ int draw_pixel_absolute02(void) {
  ******************************************************************************
  */ 
  int draw_pixel(void) {
-  uint8_t byte1 = nxt_chr();
-  uint8_t byte2 = nxt_chr();
+  int first_byte = nxt_chr();
+  CHECK_OR_RETURN(EOF != first_byte, READ_ERR);
+  int second_byte = nxt_chr();
+  CHECK_OR_RETURN(EOF != second_byte, READ_ERR);
+
+  uint8_t byte1 = (uint8_t)first_byte;
+  uint8_t byte2 = (uint8_t)second_byte;
   if (byte1 == 0) {
     return draw_pixel_absolute(byte2);
   }
@@ -206,10 +242,15 @@ int travel_distance_to_pixelstart(void) {
  ******************************************************************************
  */ 
 int display_bitmap_per_pixel() {
+  display_go_to.x = 0;
+  display_go_to.y = 0;
   match_bitmap_size(info_hdr2.biHeight, info_hdr2.biWidth);
   int draw_pixel_retval = EOK;
   while (draw_pixel_retval != EOF){
     draw_pixel_retval = draw_pixel();
+    if ((EOK != draw_pixel_retval) && (EOF != draw_pixel_retval)) {
+      return draw_pixel_retval;
+    }
   }
   return draw_pixel_retval;
 }

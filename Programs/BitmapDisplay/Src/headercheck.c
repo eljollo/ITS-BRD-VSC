@@ -6,7 +6,11 @@
 #include <headercheck.h>
 #include <stdint.h>
 
-//BITMAPINFOHEADER info_hdr2;
+BITMAPINFOHEADER info_hdr2;
+BITMAPFILEHEADER file_hdr;
+uint32_t offbits;
+uint32_t farbpalette_size;
+uint32_t distance_to_pixels;
 
 /**
  ******************************************************************************
@@ -51,6 +55,10 @@ int get_bfoffbits(uint32_t *offbits) {
  int get_farbpalette_size(uint32_t *farbpalette_size) {
     RETURN_ON_ERROR(get_info_hdr(&info_hdr2));
     *farbpalette_size = info_hdr2.biClrUsed;
+    if ((0 == *farbpalette_size) && (info_hdr2.biBitCount <= 8)) {
+       *farbpalette_size = 1u << info_hdr2.biBitCount;
+    }
+    CHECK_OR_RETURN(MAX_COLOR_TABLE_SIZE >= *farbpalette_size, FORMAT_ERR);
     return EOK;
  }
 
