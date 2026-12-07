@@ -18,7 +18,7 @@ static const char *const SYS_ERRLIST[] = {
     [UNSUPPORTED_FORMAT_ERR]  = "Unsupported format",
     [FORMAT_ERR]              = "Error in format",
     [LINE_BUF_ERR]            = "Error in line buffer",
-    [IMG_SIZE_ERR]            = "Image size exceeds the display limit",
+    [IMG_SIZE_ERR]            = "Image size exceeds the display limit"
 };
 
 /**

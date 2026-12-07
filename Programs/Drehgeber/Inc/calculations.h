@@ -3,32 +3,37 @@
  * @author Thomas Ramba, Matr.Num.: 2842594
  * @date Nov 2026
  *
- * @brief .
+ * @brief Modul zur Berechnung von Winkel und Winkelgeschwindigkeit.
  */
 
 #ifndef CALCULATIONS_H
 #define CALCULATIONS_H
 
-#include "structs.h"
+#include "phase.h"
 #include <stdbool.h>
 #include <stdint.h>
 
+typedef struct {
+   double angle;
+   double speed;
+} CalcOutput;
+
 /**
-  ****************************************************************************** 
-  * @author  Thomas Ramba, Matr.Num.: 2842594
-  * @brief   . 
-  * @return  .
-  ******************************************************************************
-  */
+ ******************************************************************************
+ * @author  Thomas Ramba, Matr.Num.: 2842594
+ * @brief   Berechnet Winkel.
+ * @return  gibt Wert für Winkel zurück.
+ ******************************************************************************
+ */
 double calculate_angle(int64_t phase_count);
 
 /**
-  ****************************************************************************** 
-  * @author  Thomas Ramba, Matr.Num.: 2842594
-  * @brief   . 
-  * @return  Gibt false zurück, wenn noch keine berechenbare Zeitspanne vorliegt.
-  ******************************************************************************
-  */
-bool calculate_speed(PhaseCountSnapshot start, PhaseCountSnapshot end, double *speed_degrees_per_second);
+ ******************************************************************************
+ * @author  Thomas Ramba, Matr.Num.: 2842594
+ * @brief   Berechnet Winkelgeschwindigkeit.
+ * @return  gibt Wert für Winkelgeschwindigkeit zurück.
+ ******************************************************************************
+ */
+double calculate_speed(PhaseCountSnapshot start, PhaseCountSnapshot end);
 
 #endif

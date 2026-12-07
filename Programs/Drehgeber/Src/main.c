@@ -3,196 +3,119 @@
  * @author Thomas Ramba, Matr.Num.: 2842594
  * @date Nov 2026
  *
- * @brief umfasst die Ermittlung von Messwerten mittels Drehgeber samt Darstellung von Winkel und Winkelgeschwindigkeit auf dem Display.
+ * @brief umfasst die Ermittlung von Messwerten mittels Drehgeber samt
+ * Darstellung von Winkel und Winkelgeschwindigkeit auf dem Display.
  */
 
-/* Includes ------------------------------------------------------------------*/
-
+// ============ INLCUDES ============
 #include "LCD_GUI.h"
-#include "../Inc/init.h"
-
+#include "calculations.h"
+#include "display_output.h"
+#include "init.h"
+#include "input_module.h"
+#include "led_output.h"
+#include "phase.h"
+#include "timer.h"
+#include "timer_hm.h"
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "../Inc/calculations.h"
-#include "../Inc/structs.h"
-#include "../Inc/phase.h"
-#include "../Inc/inputoutput.h"
-#include "../Inc/timer.h"
-
+// ============ Konstanten ============
 static const uint64_t TICKS_300_MS = 27000000ULL;
 static const uint64_t TICKS_3_S = 270000000ULL;
 
+#define OSZI
+
+typedef struct {
+   PhaseCountSnapshot starter;
+   uint64_t start_ticks;
+} CalcWindow;
+
 int main(void) {
-   static PhaseState state;
-   initITSboard(); // Initialisierung des ITS Boards
+   // Initialisierung
+   initITSboard();
+   initTimer();
+   GUI_init(DEFAULT_BRIGHTNESS);
+   init_display_output();
+   timer_reset_extension();
+   phase_reset();
 
-   GUI_init(DEFAULT_BRIGHTNESS); // Initialisierung des LCD Boards mit Touch
-   // TP_Init(false); // Initialisierung des LCD Boards mit Touch
+   CalcOutput calc_output;
 
-   // // Begruessungstext
-   // lcdPrintlnS("Hallo liebes TI-Labor (c-project)");
+   IoInputs input;
 
-   // Test in Endlosschleife
-   // const int POLL_DELAY = 10000;
-   // while (1) {
-   //    HAL_Delay(POLL_DELAY);
-   // }
+   read_all_inputs(&input);
 
-   // =============================================================================
-   // =============================================================================
-   // =============================================================================
+   CalcWindow window = {.starter = {0}, .start_ticks = input.timer_ticks};
 
-   // über I/O: S6 & Phase mit Zeitstempel lesen (I/O)
-   // aktuelle & vorherige Phase ermitteln -> Phasenwechsel und -zähler (Phase)
-   // Winkel und Winkelgeschwindigkeit berechnen (calculations)
-   // LEDs aktualisieren (I/O)
-   // Display aktualisieren alle 300ms (Display).
+   // ###################################################
+   // ################# START SUPERLOOP #################
+   // ###################################################
+   while (true) {
+#ifdef OSZI
+      set_pin_for_oszilloskop();
+#endif
 
-   // // WICHTIG!!! I/O MODUL
-   // io_init();
-   init_gpio();
+      read_all_inputs(&input);
 
-   // MODUL: timer – Erweiterung des 32-Bit-Zeitstempels initialisieren.
-   timer_reset();
+      // falls S6 gedrückt
+      if (input.reset_pressed) {
+         phase_reset();
+         reset_display();
+         reset_all_leds();
 
-   // // MODUL: phase – Zähler, Richtung und Fehler initialisieren.
-   phase_reset(&state);
-
-   // // MODUL: display – LCD-Layout einmalig schreiben.
-   initial_display_output();
-
-
-   // HIER GGF NOCH WEITERE VARIABLEN FÜR DIE BERECHNUNG ANLEGEN ODER ABER STRUCT FÜR BERECHNUNG
-   // also: 
-   // - startwerte für Berechnung (Berechnungszeitfenster)
-   // --> gibt es bereits einen Zeitfensterstart ? (bool)
-   // --> Timestamp / ticks / letzter Zeitstempel für Berechnung
-   // --> Zählerstand (aus phase struct ?)
-   PhaseCountSnapshot calc_starting_point = {0};   // setzt relevante phasenwerte auf 0 / false
-   bool has_calc_starting_point = false;           // checkt obs schon nen startpunkt für Rechnungen gibt
-
-   uint64_t last_calculation_ticks = 0;            // letzte ticks des zeitfensters für berechnung
-   bool has_initial_time = false;                  // gibt es schon eine startzeit / ersten getrackten wechsel
-
-   uint64_t last_displayed_change_number = 0;      // zähler für phasenwechsel unabhängig von richtung
-
-
-   // START SUPERLOOP
-
-   for (;;) {
-
-      // WICHTIG!!! I/O MODUL
-      // Phase, Timer-Rohwert und S6 am Anfang der Schleife erfassen
-      // Einlesen Phase (+ timestamp) und S6 (Reset-Button)
-      IoInputs input = read_input();
-
-      // MODUL: timer ticks (rohwerte) in fortlaufende Zeit umwandeln
-      uint64_t now_ticks = timer_extend(input.raw_timer_ticks);
-
-      // setze eingelesene bits & timestamp in struct von phase.c
-      Phase current = {                         
-            .phase_bits = input.phase_bits,
-            .timer_ticks = now_ticks,
-      };
-      
-      // check ob es bereits ein start des 300ms Zeitfensters gibt (ansonsten wird aktueller tick gesetzt)
-      if(!has_initial_time){
-         last_calculation_ticks = now_ticks;
-         has_initial_time = true;
-      }
-
-   
-      // falls S6 gedrückt (falsche Prüfung korrigieren)
-      if (input.reset_pressed == true) {
-         phase_reset(&state); // aus phase.c reset 
-
-         // WICHTIG!!! DISPLAY MODUL: display – ausstehende alte Wertausgabe verwerfen.
-         initial_display_output();
-
-         // WICHTIG!!! I/O MODUL
-         led_reset();
-         timer_reset();
-
-         has_calc_starting_point = false;
-         calc_starting_point  = (PhaseCountSnapshot){0} ; // resets PhaseCounterSnapshot informationen
-         last_displayed_change_number = 0;
-         last_calculation_ticks = now_ticks;
+         window.starter = (PhaseCountSnapshot){0};
+         window.start_ticks = input.timer_ticks;
 
          continue; // neuer Superloop Durchlauf
       }
 
-      // alles tutti und die aktuelle Phase wird prozessiert => mit eingelesenen Werten arbeiten
-      phase_process(current, state);
+      // alles tutti und Input wird in phase_state überführt
+      phase_process(input.phase_bits, input.timer_ticks);
 
-      if(phase_has_error(state)){
-         // WICHTIG!!! I/O MODUL
-         show_error();
-         
+      if (phase_has_error()) {
+         set_gpioe_error(true);
          continue;
       }
 
-      PhaseCountSnapshot latest = phase_get_counter_sample(state); // speichert phasen-infos/stats der aktuellen phase
+      // speichert phasen-infos/stats der aktuellen phase
+      PhaseCountSnapshot latest = phase_get_counter_sample();
 
-      Direction direction = phase_get_last_direction(state); // nimmt drehrichtung entgegen
+      // nimmt drehrichtung entgegen
+      Direction direction = phase_get_last_direction();
 
-      // HIER LED AUSGABE EINFÜGEN ZU:
-      // - RICHTUNG (D23 (vorwärts), D22 (rückwärts))
-      // - ANZAHL PHASENWECHSEL (D8 - D15)
+      // verstrichene Zeit = aktueller tick wert minus ticks der letzten
+      uint64_t elapsed = input.timer_ticks - window.start_ticks;
 
-      // WICHTIG!!! I/O MODUL
-      // Umwandlung nach uint8_t liefert die niederwertigsten acht bit
-      write_phase_number_to_led(latest.count);
-      // WICHTIG!!! I/O MODUL
-      write_phase_number_to_led(direction);
+      // check auf Phasenwechsel stattgefunden
+      bool phase_changed = latest.total_changes != window.starter.total_changes;
 
-      // wenn es noch keinen starzeitpunkt für berechnung gab und ein legiter phasenwechsel stattgefunden hat 
-      // wird startpunkt für zeitfenster gesetzt und der check ob startpunkt vorhanden auf true gesetzt
-      if (!has_calc_starting_point && latest.has_last_change) {
-         calc_starting_point = latest;
-         has_calc_starting_point = true;
+      // check ob seit verstrichener Zeit > 300ms eine phase gewechselt hat
+      if (elapsed >= TICKS_300_MS) {
+         if (phase_changed) {
+            // Berechnung
+            calc_output.angle = calculate_angle(latest.phase_counter);
+            calc_output.speed = calculate_speed(window.starter, latest);
+
+            // aktueller durchlauf wird startpunkt von neuem zeitfenster
+            window.starter = latest;
+            window.start_ticks = input.timer_ticks;
+
+         } else if (elapsed >= TICKS_3_S) { // wenn 3s nichts passiert
+            calc_output.angle = calculate_angle(latest.phase_counter);
+            calc_output.speed = calculate_speed(window.starter, latest);
+
+            // Zeitpunkt für startzeitfenster wird aktualisiert
+            window.start_ticks = input.timer_ticks;
+         }
       }
 
-      uint64_t elapsed = now_ticks - last_calculation_ticks; // verstrichene Zeit = aktueller tick wert minus ticks der letzten berechnung (im 1. durchgang die aktuellen ticks )
+      set_all_output(direction, phase_has_error(), latest.phase_counter);
+      display_update(calc_output.angle, calc_output.speed);
 
-      if (elapsed >= TICKS_300_MS) {
-         bool change_since_last_display = latest.change_number != last_displayed_change_number; // check ob seit verstrichener Zeit > 300ms eine phase gewechselt hat
-
-         if (change_since_last_display) {
-            // Winkelberechnung
-            //double angle = calculate_angle(latest.count); //wird hier evtl. nich gebraucht
-            
-            double speed = 0.0;
-            bool speed_valid = false; //für geschwindigkeitsberechnung genutzt, deshalb nicht entfernt/auskommentiert
-
-            if (has_calc_starting_point && (latest.change_number > calc_starting_point.change_number)) { // wenn calc_starting_point besteht und phase sich verändert hat
-               // berechnung der Geschwindigkeit
-               speed_valid = calculate_speed(calc_starting_point, latest, &speed);
-            }
-
-            // WICHTIG!!! MODUL: DISPLAY – neue Darstellung nur vormerken.
-            // Nach nur EINEM Wechsel gibt es noch keine zwei Wechselzeitpunkte: Geschwindigkeit zunächst "--".
-            //display_queue_values(angle, speed_valid, speed);
-            update_speed(speed);
-
-            // aktueller durchlauf nach berechnung wird startpunkt von neuem zeitfenster
-            calc_starting_point = latest;
-            has_calc_starting_point = latest.has_last_change;
-            last_displayed_change_number = latest.change_number;
-            last_calculation_ticks = now_ticks;
-
-            } else if (elapsed >= TICKS_3_S) { // wenn 3s nichts passiert
-               double angle = calculate_angle(latest.count);
-               // MODUL: display
-               //display_queue_values(angle, true, 0.0); // neben winkel wird "leere" geschwindigkeit ausgegeben
-               update_winkel(angle);
-               //update_display(angle, speed);
-               last_calculation_ticks = now_ticks; // Zeitpunkt für startzeitfenster wird aktualisiert
-            }
-         }
-      // MODUL: display – höchstens ein vorbereitetes Zeichen
-      // tatsächlich über das I/O-Modul ausgeben.
-      //display_step();
+      // #ifdef OSZI
+      //       reset_pin_for_oszilloskop();
+      // #endif
    }
 }
 

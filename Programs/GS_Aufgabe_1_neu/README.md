@@ -18,7 +18,7 @@ Modulkonzept "ordentlich" aufzeichnen:
 -> main-funktion-Konzept überlegen: (erledigt).
 -> main-funktion sourcecode hinzufügen: erledigt.
 
-Pretty-Printer und Linter testen/konfigurieren:
+Pretty-Printer und Linter testen/konfigurieren und durchführen: erledigt.
 
 /****************************************************************/
 
@@ -34,6 +34,7 @@ arithmetics-Modul:
 - "9 10-p" == -1: S
 -> mul():
 - "6 10*p" == 60: S
+- "1024 10*p" == 10240: S
 -> div():
 - "4 2/p" == 2: S
 - "11 3/p" == 3: S
@@ -42,3 +43,7 @@ arithmetics-Modul:
 
 stack-Modul:
 
+Bereichsueberschreitungs-Tests:
+- "1 2-p 1024*p 1024*p 1024*p" == Bereichsueberschreitung": F (overflow schon nach "1 2-p 1024*p")
+- "2147483648*p" == 2147483648: S
+- "1 2-p 2147483648*p" == : S
