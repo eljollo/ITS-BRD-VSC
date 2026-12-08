@@ -24,7 +24,7 @@
 static uint32_t distance_to_pixels;
 static Coordinate pencil_tip;
 static uint16_t bmp_row[LCD_X_MAXPIXEL];
-static int pos_in_bmp_row = START_X;
+static uint16_t pos_in_bmp_row = START_X;
 
 // ========== FUNKTIONEN ==========
 // KOORDINATEN INITIIEREN (x=0, y=320)
@@ -72,8 +72,10 @@ static int delta(void) {
    CHECK_OR_RETURN(second_byte != EOF, READ_ERR);
 
    for (int i = 0; i < first_byte; i++) {
-      bmp_row[pos_in_bmp_row + i] = BLACK;
-      pos_in_bmp_row++;
+      if (pos_in_bmp_row < LCD_WIDTH) {
+         bmp_row[pos_in_bmp_row + i] = BLACK;
+         pos_in_bmp_row++;
+      }
    }
    int tmp_pencil_tip_x = pos_in_bmp_row;
    if (second_byte > 0x00) {
@@ -125,7 +127,7 @@ static int fill_bmp_row(bool *bm_finished) {
 
          CHECK_OR_RETURN((uint32_t)absolute_byte < palette_size, COL_TAB_ERR);
          if (pos_in_bmp_row < LCD_WIDTH && pencil_tip.y < LCD_HEIGHT) {
-            bmp_row[pos_in_bmp_row] = palette[second_byte];
+            bmp_row[pos_in_bmp_row] = palette[absolute_byte];
          }
          pos_in_bmp_row++;
       }
