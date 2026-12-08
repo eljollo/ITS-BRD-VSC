@@ -209,7 +209,8 @@ project:
         - file: Src/usbd_conf.c
         - file: Src/usbd_desc.c
         - file: Src/color_handling_tom.c
-        - file: Src/display_output_tom.c
+        # - file: Src/display_output_tom.c
+        - file: Src/draw_line_by_line.c
         - file: Src/headercheck_tom.c
 
   components:

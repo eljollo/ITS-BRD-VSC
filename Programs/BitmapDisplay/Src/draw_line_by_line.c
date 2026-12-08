@@ -1,4 +1,3 @@
-#ifdef LINE_BY_LINE
 /**
  * @file draw_line_by_line.c
  * @author Thomas Ramba, Matr.Num.: 2842594
@@ -17,7 +16,6 @@
 #include "headercheck_tom.h"
 #include "input.h"
 #include <stdio.h>
-
 
 // ========== KONSTANTEN ==========
 #define START_X 0
@@ -56,7 +54,7 @@ static void new_line(void) {
    pos_in_bmp_row = START_X;
    pencil_tip.y--;
    for (int i = 0; i < LCD_X_MAXPIXEL; i++) {
-      bmp_row[i] = LCD_BACKGROUND;
+      bmp_row[i] = BLACK;
    }
 }
 
@@ -74,7 +72,7 @@ static int delta(void) {
    CHECK_OR_RETURN(second_byte != EOF, READ_ERR);
 
    for (int i = 0; i < first_byte; i++) {
-      bmp_row[pos_in_bmp_row + i] = LCD_BACKGROUND;
+      bmp_row[pos_in_bmp_row + i] = BLACK;
       pos_in_bmp_row++;
    }
    int tmp_pencil_tip_x = pos_in_bmp_row;
@@ -147,4 +145,3 @@ int draw_on_display(void) {
    }
    return EOK;
 }
-#endif

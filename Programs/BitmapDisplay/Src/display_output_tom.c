@@ -1,4 +1,3 @@
-#ifdef PIXEL_BY_PIXEL
 /**
  * @file display_output.c
  * @author Thomas Ramba, Matr.Num.: 2842594
@@ -138,4 +137,3 @@ int draw_on_display(void) {
    }
    return EOK;
 }
-#endif
