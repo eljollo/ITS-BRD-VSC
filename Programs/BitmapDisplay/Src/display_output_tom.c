@@ -1,3 +1,4 @@
+#ifdef PIXEL_BY_PIXEL
 /**
  * @file display_output.c
  * @author Thomas Ramba, Matr.Num.: 2842594
@@ -74,6 +75,9 @@ static int delta(void) {
    return EOK;
 }
 
+// =====================================
+// ========== PIXEL FÜR PIXEL ==========
+// =====================================
 // BITMAP EINLESEN UND PIXEL MALEN
 static int draw_pixel(bool *bm_finished) {
    int first_byte = nxt_chr();
@@ -84,8 +88,8 @@ static int draw_pixel(bool *bm_finished) {
    *bm_finished = false;
 
    if (pencil_tip.y > LCD_HEIGHT) {
-   *bm_finished = true;
-   return EOK;
+      *bm_finished = true;
+      return EOK;
    }
    if (first_byte > 0x00) {
       CHECK_OR_RETURN((uint32_t)second_byte < palette_size, COL_TAB_ERR);
@@ -134,3 +138,4 @@ int draw_on_display(void) {
    }
    return EOK;
 }
+#endif

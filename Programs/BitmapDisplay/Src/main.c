@@ -19,6 +19,10 @@
  *
  ******************************************************************************
  */
+// #define PIXEL_BY_PIXEL
+#ifndef PIXEL_BY_PIXEL
+#define LINE_BY_LINE
+#endif
 
 #include "LCD_GUI.h"
 #include "LCD_Touch.h"
