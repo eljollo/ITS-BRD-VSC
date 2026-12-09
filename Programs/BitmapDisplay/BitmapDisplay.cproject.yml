@@ -190,6 +190,7 @@ project:
         - file: Inc/display_output_tom.h
         - file: Inc/color_handling_tom.h
         - file: Inc/headercheck_tom.h
+        - file: Inc/compression.h
 
     # Benutzerdefinierte Programmdateien
     - group: Program/User/Src
@@ -211,6 +212,7 @@ project:
         - file: Src/color_handling_tom.c
         - file: Src/display_output_tom.c
         - file: Src/headercheck_tom.c
+        - file: Src/compression.c
 
   components:
     - component: ARM::CMSIS:CORE
