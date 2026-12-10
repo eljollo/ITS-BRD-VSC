@@ -83,4 +83,4 @@ int init_box_values();
  * @retval comp_color
  ******************************************************************************
  */
- uint8_t calculate_color_val();
+ uint8_t calculate_avgcolor_index();

@@ -17,7 +17,7 @@ uint16_t box_width;
 /**
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
- * @brief   Wird vor jeder farbberechnung/Befüllung mit Pixelwerten aufgerufen
+ * @brief   Wird vor jeder Befüllung mit Pixelwerten aufgerufen
             Setzt alle Werte des box-Arrays auf 0, um Fehler bei der Farbwertberechnung
             zu vermeiden.
             Durchläuft box zeilenweise
@@ -48,7 +48,7 @@ int init_box_values() {
         case 'r':
             return (uint8_t)(color >> REDSHARE_SHIFT);
         case 'g':
-            return (uint8_t)((color >> GREEMSHARE_SHIFT1) & 0x12); //nochmal prüfen, durch konstante ersetzen
+            return (uint8_t)((color << GREEMSHARE_SHIFT1) >> GREEMSHARE_SHIFT2);
         case 'b':
             return (uint8_t)((color << REDSHARE_SHIFT) >> REDSHARE_SHIFT);
         default:
@@ -67,30 +67,32 @@ int init_box_values() {
  ******************************************************************************
  */
 //lokale hilfsfunktion zur farbermittlung aus Durchschnittswerten:
+uint16_t get_avg_color(uint8_t red, uint8_t green, uint8_t blue) {
+    uint16_t retval;
+    return retval = ((red >> 3) << REDSHARE_SHIFT) | ((green >> 2) << GREEMSHARE_SHIFT1) | (blue >> 3); 
+}
 
-
- uint8_t calculate_color_val() {
+ uint8_t calculate_avgcolor_index() {
     uint8_t retval_index = 0;
-    uint16_t red_average = 0;
-    uint16_t green_average = 0;
-    uint16_t blue_average = 0;
-    uint16_t average_color = 0;
+    uint16_t red_avg = 0;
+    uint16_t green_avg = 0;
+    uint16_t blue_avg = 0;
     //addiert jeweils farbwerte der box-zusammen
     for (int i = 0; i < box_width; i++){
         for (int j=0; j<box_width; j++){
-            red_average = red_average + get_rgb_share(box[i][j], 'r');
-            green_average = green_average + get_rgb_share(box[i][j], 'g');
-            blue_average = blue_average + get_rgb_share(box[i][j], 'b');
+            red_avg = red_avg + get_rgb_share(box[i][j], 'r');
+            green_avg = green_avg + get_rgb_share(box[i][j], 'g');
+            blue_avg = blue_avg + get_rgb_share(box[i][j], 'b');
         }
     }
     //durchschnitte der einzelnen farbwerte berechnen
-    red_average = (uint8_t)red_average/box_width;
-    green_average = (uint8_t)green_average/box_width;
-    blue_average = (uint8_t)blue_average/box_width;
+    red_avg = (uint8_t)red_avg/box_width;
+    green_avg = (uint8_t)green_avg/box_width;
+    blue_avg = (uint8_t)blue_avg/box_width;
     //calculate_color:
     //get_color_index_from farbpalette
     for (uint32_t i=0; i<palette_size; i++) {
-        if (palette[i] == average_color){
+        if (palette[i] == get_avg_color(red_avg, green_avg, blue_avg)){
             retval_index = palette[i];
             return retval_index;
         }
