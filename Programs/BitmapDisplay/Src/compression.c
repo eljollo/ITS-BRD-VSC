@@ -1,18 +1,44 @@
 #include "../Inc/compression.h"
 #include <math.h>
 #include <LCD_general.h>
+#include "../Inc/BMP_types.h"
+#include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
+#include "../Inc/input.h"
 #include "../Inc/errorhandler.h" 
 #include "../Inc/color_handling_tom.h"
 
+/**
+ ******************************************************************************
+ * @author  Lasse Bruhn, Matr.Num.: 2880211
+ * @brief   prüft, ob die Bildabmessungen also biWidth und biHeight, eine 
+            Komprimierung erlauben.
+ * @param LONG biWidth, LONG biHeight
+ * @retval bool isComp_possible = true, falls komprimiert auf Display darstellbar.
+           Sonst false
+ ******************************************************************************
+ */
+bool is_compression_possible(LONG biWidth, LONG biHeight) {
+    bool is_comp_possible = false;
+    is_comp_possible = (biHeight <= LCD_Y_MAXPIXEL*BOX_MAX) && (biWidth <= LCD_X_MAXPIXEL*BOX_MAX);
+    return is_comp_possible;
+}
 
-int scale = 12; //platzhalter
+//lokale vergleichsfunktion (NO_LINT)
+static int min_int(int a, int b) {
+    return (a < b) ? a : b;
+}
+
+int scale;
+uint16_t scale_x;
+uint16_t scale_y;
 uint16_t box_width;
-
-
-//box_width = (uint16_t)ceil(1.0 / scale);
-//box_height = (uint16_t)ceil(1.0 / scale);
-
+//
+void compression_init() {
+    scale = min_int(scale_x, scale_y);
+    uint16_t box_width = (uint16_t)ceil(1.0 / scale);
+}
 
 /**
  ******************************************************************************
@@ -37,6 +63,54 @@ int init_box_values() {
 /**
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
+ * @brief   Speichert 16Bit-Farbwerte der Pixel von 5 Zeilen der Bitmap in five-guys-Array.
+            für gewünschte zwecke anpassen
+ * @param box_width berrechneter Wert anhand von Skalierungsfaktor
+ * @retval EOK
+ ******************************************************************************
+ */
+ static Coordinate pencil_tip; //evtl. nutzen
+ //delta() durch delta_val() ersetzen, das bei offset 0 in box schreibt
+ int fill_five_guys() {
+    int first_byte = nxt_chr();
+   CHECK_OR_RETURN(first_byte != EOF, READ_ERR);
+   int second_byte = nxt_chr();
+   CHECK_OR_RETURN(second_byte != EOF, READ_ERR);
+
+   bool bm_finished = false;
+
+   int line = 0; //line_number
+   switch (first_byte) {
+    case 0x00:
+    switch (second_byte) {
+        case 0x00:
+        line = line+1;
+        break;
+        case 0x01:
+        bm_finished = true;
+        break;
+        return EOF;
+        case 0x02:
+        break;
+        //second_byte > 2:
+        default:
+        for(int i=0; i<second_byte; i++) {
+            five_guys[line][i] = palette[(uint8_t) nxt_chr()];
+        }
+        break;
+   }
+   break;
+   //encoded-case:
+    default:
+    for (int j = 0; j<first_byte; j++) {
+        five_guys[line][j]= palette[second_byte]; //i = pencil_tip.y evtl.
+        }
+   return EOK;
+ }
+ }
+/**
+ ******************************************************************************
+ * @author  Lasse Bruhn, Matr.Num.: 2880211
  * @brief   ermittelt durch bitshift-Operationen auf übergebenem uint16_t-farbwert
             den Wert des gewünschten farbanteils.
  * @param uint16_t-Wert aus box-Array: box[i][j], shift-Konstante für benötigten Farbanteil.
@@ -52,7 +126,7 @@ int init_box_values() {
         case 'b':
             return (uint8_t)((color << REDSHARE_SHIFT) >> REDSHARE_SHIFT);
         default:
-            return -1;
+            return INTERNAL_ERR;
     }
  }
 
@@ -67,11 +141,11 @@ int init_box_values() {
  ******************************************************************************
  */
 //lokale hilfsfunktion zur farbermittlung aus Durchschnittswerten:
-uint16_t get_avg_color(uint8_t red, uint8_t green, uint8_t blue) {
-    uint16_t retval;
+static uint16_t get_avg_color(uint8_t red, uint8_t green, uint8_t blue) {
+    uint16_t retval = INTERNAL_ERR;
     return retval = ((red >> 3) << REDSHARE_SHIFT) | ((green >> 2) << GREEMSHARE_SHIFT1) | (blue >> 3); 
 }
-
+//2d-box-array als parameter ggf.
  uint8_t calculate_avgcolor_index() {
     uint8_t retval_index = 0;
     uint16_t red_avg = 0;

@@ -19,19 +19,23 @@
  *
  ******************************************************************************
  */
+// #define PIXEL_BY_PIXEL
+#ifndef PIXEL_BY_PIXEL
+#define LINE_BY_LINE
+#include "error.h"
+#endif
 
 #include "LCD_GUI.h"
 #include "LCD_Touch.h"
-#include "color_handling_tom.h" // ===== NEW =====
-#include "display_output_tom.h" // ===== NEW =====
-#include "error.h"
-#include "errorhandler.h" /* EOK */
-#include "fileHeader.h"   /* input_file_header */
+#include "../Inc/color_handling_tom.h"
+#include "../Inc/display_output_tom.h" // ===== NEW =====
+#include "../Inc/errorHandler.h"
+#include "../Inc/fileHeader.h"   /* input_file_header */
 #include "fontsFLASH.h"
-#include "headercheck_tom.h" // ===== NEW =====
+#include "../Inc/headercheck_tom.h" // ===== NEW =====
 #include "init.h"
-#include "input.h" /* ask_transport, init_input */
-#include "usb_clock_config.h"
+#include "../Inc/input.h" /* ask_transport, init_input */
+#include "../Inc/usb_clock_config.h"
 #include <timer.h>
 
 /**
@@ -47,7 +51,7 @@ int main(void) {
    GUI_init(DEFAULT_BRIGHTNESS); // Initialisierung des LCD Boards mit Touch
    TP_Init(false);               // Initialisierung des LCD Boards mit Touch
    if (!checkVersionFlashFonts()) {
-      Error_Handler();
+      Error_Handler(); //aus error.h ?
    }
 
    transport_t transport =

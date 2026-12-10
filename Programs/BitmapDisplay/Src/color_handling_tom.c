@@ -9,11 +9,11 @@
  ******************************************************************************
  */
 // ========== INCLUDES ==========
-#include "color_handling_tom.h"
-#include "BMP_types.h"
-#include "errorhandler.h"
-#include "headers.h"
-#include "input.h"
+#include "../inc/color_handling_tom.h"
+#include "../inc/BMP_types.h"
+#include "../inc/errorhandler.h"
+#include "../inc/headers.h"
+#include "../inc/input.h"
 #include <stdint.h>
 
 // ========== KONSTANTEN ==========
