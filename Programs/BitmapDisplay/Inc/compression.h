@@ -33,6 +33,10 @@ uint16_t box[BOX_MAX][BOX_MAX];
 
 //5Zeilen-ARRAY:
 uint16_t five_guys[BOX_MAX][LCD_X_MAXPIXEL];
+uint16_t five_guys_current_line = 0; //evtl. nicht benötigt
+//wird am Ende von jedem Aufruf von five_guys_to_box() um box_width erhöht
+uint16_t five_guys_x_offset = 0;
+
 /**
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
@@ -49,6 +53,7 @@ int init_box_values();
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
  * @brief   setzt alle Werte in five_guys-Array auf 0.
+            wird vor jedem Aufruf von fill_five_guys aufgerufen.
  * @param void
  * @retval EOK
  ******************************************************************************
@@ -59,7 +64,11 @@ int init_box_values();
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
  * @brief   Speichert 16Bit-Farbwerte der Pixel von maximal 5 Zeilen der Bitmap in five-guys-Array.
- * @param uint8_t anzahl der zu befüllenden Zeilen, d.h. Komprimierungsfaktor.
+            Wird vor jeder Befüllung des Arrays zur zeilenweisen Display-Darstellung aufgerufen.
+
+ * @param uint8_t anzahl der zu befüllenden Zeilen, d.h. Komprimierungsfaktor
+          (bedeutet, wenn dieser z.b. 4 ist, dann werden 4/5 zeilen des five_guys-Arrays befüllt)
+          die übergebene Anzahl an zeilen wird quasi zu einer zusammengefasst bei der Komprimierung
  * @retval bool bm_finished, false, wenn dateiende (noch) nicht erreicht wurde.
  ******************************************************************************
  */
@@ -107,10 +116,12 @@ int init_box_values();
  /**
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
- * @brief   Bündelt Aufrufe von restlichen Funktionen des Compression-Moduls.
-            Wird aufgerufen, wenn is_compression_possible(...) true zurückgibt.
+ * @brief   durchläuft five_guys-Array.
+            Gibt pro Aufruf den Index der Farbe zurück, welche bei der Berechnung mit den jeweiligen box-Array-Werten 
+            zurückgegeben wird.
+            Erhöht nach jedem Aufruf five_guys_x_offset
  * @param void
- * @retval EOK oder errorhandling-Konstante
+ * @retval index des berechneten Farbwerts in palette-Array
  ******************************************************************************
  */
-int compress_bitmap();
+uint8_t compress_pixels_to_color ();

@@ -36,8 +36,10 @@ uint16_t scale_y;
 uint16_t box_width;
 //
 void compression_init() {
+    five_guys_x_offset = 0; //bei verarbeitung von mehreren Bildern hintereinander nötig
     scale = min_int(scale_x, scale_y);
     uint16_t box_width = (uint16_t)ceil(1.0 / scale);
+    fill_five_guys(box_width); //definition folgt weiter unten
 }
 
 /**
@@ -64,13 +66,12 @@ int init_box_values() {
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
  * @brief   Speichert 16Bit-Farbwerte der Pixel von maximal 5 Zeilen der Bitmap in five-guys-Array.
- * @param uint8_t anzahl der zu befüllenden Zeilen, abhängig vom Komprimierungsfaktor.
+ * @param uint8_t anzahl der zu befüllenden Zeilen, d.h. Komprimierungsfaktor
+          (bedeutet, wenn dieser z.b. 4 ist, dann werden 4/5 zeilen des five_guys-Arrays befüllt)
+          die übergebene Anzahl an zeilen wird quasi zu einer zusammengefasst bei der Komprimierung
  * @retval bool bm_finished, false, wenn dateiende (noch) nicht erreicht wurde.
  ******************************************************************************
  */
- static Coordinate pencil_tip; //evtl. nutzen
- //delta() durch delta_val() ersetzen, das bei offset 0 in box schreibt
-
  bool fill_five_guys(uint16_t box_width) {
    int first_byte = nxt_chr();
    CHECK_OR_RETURN(first_byte != EOF, READ_ERR);
@@ -117,18 +118,23 @@ int init_box_values() {
  /**
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
- * @brief   verteilt Farbwerte aus five-guys-ZeilenArray auf box-Array mit Größe box_width
+ * @brief   verteilt Farbwerte aus five-guys-ZeilenArray auf box-Array
  * @param box_width berrechneter Wert anhand von Skalierungsfaktor
+          dieser legt die Anzahl der verwendeten Elemente des box-Arrays fest,
+          also bei box_width=4, werden nur die Elemente innerhalb des 4*4-Bereiches 
+          (von box[0][0] ausgehend) befüllt.
  * @retval EOK
  ******************************************************************************
  */
  int five_guys_to_box(uint8_t box_width) {
-    init_box_values();
-    for (int f = 0; f<sizeof(five_guys); f=f+box_width) {
-        for(int g = f; g<box_width-1; g++) {
-              box[f][g] = five_guys[f][g]; //fehlerhaft, anpassen mit offset!!
+    init_box_values(); //box-Werte auf 0 setzen
+    //outer-loop: zeilen
+    for (int i=0; i<box_width; i++) {
+        for (int k=0; k<box_width; k++) {
+            box[i][k] = five_guys[i][k+five_guys_x_offset];
         }
     }
+    five_guys_x_offset = five_guys_x_offset + box_width;
     return EOK;
  }
 
@@ -197,3 +203,19 @@ static uint16_t get_avg_color(uint8_t red, uint8_t green, uint8_t blue) {
     }
     return retval_index; //default-/error-return
 } 
+
+ /**
+ ******************************************************************************
+ * @author  Lasse Bruhn, Matr.Num.: 2880211
+ * @brief   durchläuft five_guys-Array.
+            Gibt pro Aufruf den Index der Farbe zurück, welche bei der Berechnung mit den jeweiligen box-Array-Werten 
+            zurückgegeben wird.
+            Erhöht nach jedem Aufruf five_guys_x_offset
+ * @param void
+ * @retval index des berechneten Farbwerts in palette-Array
+ ******************************************************************************
+ */
+uint8_t compress_pixels_to_color () {
+    five_guys_to_box(box_width);
+    return calculate_avgcolor_index();
+}
