@@ -15,6 +15,7 @@
 #include "../Inc/errorhandler.h"
 #include "../Inc/headercheck_tom.h"
 #include "../Inc/input.h"
+#include <stdint.h>
 #include <stdio.h>
 
 // ========== KONSTANTEN ==========
@@ -27,6 +28,7 @@ static uint16_t bmp_row[LCD_X_MAXPIXEL];
 static uint16_t pos_in_bmp_row = START_X;
 
 // ========== FUNKTIONEN ==========
+
 // KOORDINATEN INITIIEREN (x=0, y=320)
 static void init_pencil(void) {
    pencil_tip.x = START_X;

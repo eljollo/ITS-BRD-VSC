@@ -63,15 +63,16 @@ int init_box_values() {
 /**
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
- * @brief   Speichert 16Bit-Farbwerte der Pixel von 5 Zeilen der Bitmap in five-guys-Array.
-            für gewünschte zwecke anpassen
- * @param box_width berrechneter Wert anhand von Skalierungsfaktor
+ * @brief   Speichert 16Bit-Farbwerte der Pixel von 5 Zeilen der Bitmap 
+            in five-guys-Array.
+            
+ * @param void
  * @retval EOK
  ******************************************************************************
  */
  static Coordinate pencil_tip; //evtl. nutzen
  //delta() durch delta_val() ersetzen, das bei offset 0 in box schreibt
- int fill_five_guys() {
+ bool fill_five_guys(uint16_t box_width) {
     int first_byte = nxt_chr();
    CHECK_OR_RETURN(first_byte != EOF, READ_ERR);
    int second_byte = nxt_chr();
@@ -107,7 +108,27 @@ int init_box_values() {
         }
    return EOK;
  }
+ return bm_finished;
  }
+
+ /**
+ ******************************************************************************
+ * @author  Lasse Bruhn, Matr.Num.: 2880211
+ * @brief   verteilt Farbwerte aus five-guys-ZeilenArray auf box-Array mit Größe box_width
+ * @param box_width berrechneter Wert anhand von Skalierungsfaktor
+ * @retval EOK
+ ******************************************************************************
+ */
+ int five_guys_to_box(uint8_t box_width) {
+    init_box_values();
+    for (int f = 0; f<sizeof(five_guys); f=f+box_width) {
+        for(int g = f; g<box_width-1; g++) {
+              box[f][g] = five_guys[f][g]; //fehlerhaft, anpassen mit offset!!
+        }
+    }
+    return EOK;
+ }
+
 /**
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
