@@ -14,6 +14,9 @@
 #include "../Inc/display_output_tom.h"
 #include "../Inc/errorhandler.h"
 #include "../Inc/headercheck_tom.h"
+#ifndef COMPRESSION_H
+#include "../Inc/compression.h"
+#endif
 #include "../Inc/input.h"
 #include <stdint.h>
 #include <stdio.h>
@@ -140,8 +143,28 @@ static int fill_bmp_row(bool *bm_finished) {
    return EOK;
 }
 
+ /**
+ ******************************************************************************
+ * @author  Lasse Bruhn, Matr.Num.: 2880211
+ * @brief   aufrufen, wenn bitmap komprimiert werden muss.
+ * @param void
+ * @retval EOK bei erfolgreichem durchlauf sonst error-Constant
+ ******************************************************************************
+ */
+static int fill_bmp_row_compressed(bool *bm_finished) {
+   *bm_finished = false;
+   init_five_guys();
+   fill_five_guys();
+   for (int i=0; i<LCD_X_MAXPIXEL; i++) {
+      bmp_row[i] = palette[compress_pixels_to_color()];
+   }
+   return *bm_finished;
+}
+
 // BITMAP AUF DISPLAY DARSTELLEN
+
 int draw_on_display(void) {
+   //für den fall dass komprimiert werden muss.
    init_pencil();
    bool bm_finished = false;
    while (!bm_finished) {

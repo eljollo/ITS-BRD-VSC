@@ -1,4 +1,3 @@
-#include "LCD_general.h"
 #include "MS_basetypes.h"
 #include <stdint.h>
 #include <stdbool.h>
@@ -23,19 +22,22 @@
            Sonst false
  ******************************************************************************
  */
-bool is_compression_possible(LONG biWidth, LONG biHeight);
+bool is_compression_possible(LONG bi_width, LONG bi_height);
 
-//box-Array, wird für jede Komprimierung neu befüllt mit 
-// uint16_t-farbwerten aus farbpalette von Pixeln.
-//Wird jeweils mit Werten einer Farbe befüllt, für Mittelwertberechnung.
+//Konstante für box-Array-Definition (da kein malloc-verwendet wird und variable-length mit compile-time-Werten nicht möglich)
 #define BOX_MAX 5
-uint16_t box[BOX_MAX][BOX_MAX];
 
-//5Zeilen-ARRAY:
-uint16_t five_guys[BOX_MAX][LCD_X_MAXPIXEL];
-uint16_t five_guys_current_line = 0; //evtl. nicht benötigt
-//wird am Ende von jedem Aufruf von five_guys_to_box() um box_width erhöht
-uint16_t five_guys_x_offset = 0;
+/**
+ ******************************************************************************
+ * @author  Lasse Bruhn, Matr.Num.: 2880211
+ * @brief   Aufrufen, wenn is_compression_possible(...) True zurückgibt, 
+            jeweils vor Befüllung von Zeilenspeicher-Array five_guys 
+           initialisierung von Variablen. Berechnet Komprimierungsfaktor.
+ * @param  LONG biWidth, biHeight-Werte aus Info-header
+ * @retval EOK
+ ******************************************************************************
+ */
+int compression_init(LONG bi_width, LONG bi_height);
 
 /**
  ******************************************************************************
@@ -66,13 +68,11 @@ int init_box_values();
  * @brief   Speichert 16Bit-Farbwerte der Pixel von maximal 5 Zeilen der Bitmap in five-guys-Array.
             Wird vor jeder Befüllung des Arrays zur zeilenweisen Display-Darstellung aufgerufen.
 
- * @param uint8_t anzahl der zu befüllenden Zeilen, d.h. Komprimierungsfaktor
-          (bedeutet, wenn dieser z.b. 4 ist, dann werden 4/5 zeilen des five_guys-Arrays befüllt)
-          die übergebene Anzahl an zeilen wird quasi zu einer zusammengefasst bei der Komprimierung
+ * @param void
  * @retval bool bm_finished, false, wenn dateiende (noch) nicht erreicht wurde.
  ******************************************************************************
  */
- bool fill_five_guys(uint16_t box_width);  
+ bool fill_five_guys();  
 
  /**
  ******************************************************************************

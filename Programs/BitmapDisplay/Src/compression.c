@@ -1,4 +1,6 @@
+#ifndef COMPRESSION_H
 #include "../Inc/compression.h"
+#endif
 #include <math.h>
 #include <LCD_general.h>
 #include "../Inc/BMP_types.h"
@@ -19,9 +21,25 @@
            Sonst false
  ******************************************************************************
  */
-bool is_compression_possible(LONG biWidth, LONG biHeight) {
+//skalierungsfaktor-variablen
+int scale;
+uint16_t scale_x;
+uint16_t scale_y;
+/*anzahl der zu befüllenden Zeilen in box-Array, d.h. Komprimierungsfaktor
+ (bedeutet, wenn dieser z.b. 4 ist, dann werden 4/5 zeilen des five_guys-Arrays befüllt)
+ die übergebene Anzahl an zeilen wird quasi zu einer zusammengefasst bei der Komprimierung*/
+uint16_t box_width;
+
+//deklaration in c-file, da variablen nur von funktionen aus diesem Modul genutzt werden (sollen)
+//box-Array wird mit maximaler mögl. Länge definiert, weil Array-Größe zu compile-time feststehen muss
+static uint16_t box[BOX_MAX][BOX_MAX];
+static uint16_t five_guys[BOX_MAX][LCD_X_MAXPIXEL];
+static uint16_t five_guys_x_offset;
+
+//evtl. diese funktion in headercheck-/headers-Modul packen
+bool is_compression_possible(LONG bi_width, LONG bi_height) {
     bool is_comp_possible = false;
-    is_comp_possible = (biHeight <= LCD_Y_MAXPIXEL*BOX_MAX) && (biWidth <= LCD_X_MAXPIXEL*BOX_MAX);
+    is_comp_possible = (bi_height <= LCD_Y_MAXPIXEL*BOX_MAX) && (bi_width <= LCD_X_MAXPIXEL*BOX_MAX);
     return is_comp_possible;
 }
 
@@ -30,16 +48,24 @@ static int min_int(int a, int b) {
     return (a < b) ? a : b;
 }
 
-int scale;
-uint16_t scale_x;
-uint16_t scale_y;
-uint16_t box_width;
-//
-void compression_init() {
-    five_guys_x_offset = 0; //bei verarbeitung von mehreren Bildern hintereinander nötig
-    scale = min_int(scale_x, scale_y);
-    uint16_t box_width = (uint16_t)ceil(1.0 / scale);
-    fill_five_guys(box_width); //definition folgt weiter unten
+/**
+ ******************************************************************************
+ * @author  Lasse Bruhn, Matr.Num.: 2880211
+ * @brief   Aufrufen, wenn is_compression_possible(...) True zurückgibt, 
+            jeweils vor Befüllung von Zeilenspeicher-Array five_guys 
+           initialisierung von Variablen. Berechnet Komprimierungsfaktor.
+ * @param  LONG biWidth, biHeight-Werte aus Info-header
+ * @retval EOK
+ ******************************************************************************
+ */
+int compression_init(LONG bi_width, LONG bi_height) {
+    RETURN_ON_ERROR(scale_x = bi_width);
+    RETURN_ON_ERROR( scale_y = bi_height);
+    RETURN_ON_ERROR(five_guys_x_offset = 0); //bei verarbeitung von mehreren Bildern hintereinander nötig
+    RETURN_ON_ERROR(scale = min_int(scale_x, scale_y));
+    RETURN_ON_ERROR(box_width = (uint16_t)ceil(1.0 / scale));
+    RETURN_ON_ERROR(fill_five_guys()); //definition folgt weiter unten
+    return EOK;
 }
 
 /**
@@ -50,13 +76,13 @@ void compression_init() {
             zu vermeiden.
             Durchläuft box zeilenweise
  * @param void
- * @retval EOK
+ * @retval EOK oder errorhandling-Konstante
  ******************************************************************************
  */
 int init_box_values() {
     for (uint8_t i=0; i< BOX_MAX; i++) {
         for (uint8_t j=0; j<BOX_MAX; j++) {
-            box[i][j] = 0;
+            RETURN_ON_ERROR(box[i][j] = 0);
         }
     }
     return EOK;
@@ -72,13 +98,13 @@ int init_box_values() {
  * @retval bool bm_finished, false, wenn dateiende (noch) nicht erreicht wurde.
  ******************************************************************************
  */
- bool fill_five_guys(uint16_t box_width) {
+ bool fill_five_guys() {
    int first_byte = nxt_chr();
    CHECK_OR_RETURN(first_byte != EOF, READ_ERR);
    int second_byte = nxt_chr();
    CHECK_OR_RETURN(second_byte != EOF, READ_ERR);
 
-   bool bm_finished = false;
+   bool filling_finished = false;
 
    int line = 0; //line_number
    switch (first_byte) {
@@ -88,11 +114,11 @@ int init_box_values() {
         line = line+1;
         //prüft, ob noch zeilen befüllt werden dürfen
         if (line == box_width) {
-            return bm_finished;
+            return filling_finished;
         }
         break;
         case 0x01:
-        bm_finished = true;
+        filling_finished = true;
         break;
         return EOF;
         case 0x02:
@@ -110,9 +136,8 @@ int init_box_values() {
     for (int j = 0; j<first_byte; j++) {
         five_guys[line][j]= palette[second_byte]; //i = pencil_tip.y evtl.
         }
-   return EOK;
  }
- return bm_finished;
+ return filling_finished;
  }
 
  /**
@@ -123,7 +148,7 @@ int init_box_values() {
           dieser legt die Anzahl der verwendeten Elemente des box-Arrays fest,
           also bei box_width=4, werden nur die Elemente innerhalb des 4*4-Bereiches 
           (von box[0][0] ausgehend) befüllt.
- * @retval EOK
+ * @retval EOK oder error-Konstante
  ******************************************************************************
  */
  int five_guys_to_box(uint8_t box_width) {
@@ -131,7 +156,7 @@ int init_box_values() {
     //outer-loop: zeilen
     for (int i=0; i<box_width; i++) {
         for (int k=0; k<box_width; k++) {
-            box[i][k] = five_guys[i][k+five_guys_x_offset];
+            RETURN_ON_ERROR(box[i][k] = five_guys[i][k+five_guys_x_offset]);
         }
     }
     five_guys_x_offset = five_guys_x_offset + box_width;
@@ -207,7 +232,7 @@ static uint16_t get_avg_color(uint8_t red, uint8_t green, uint8_t blue) {
  /**
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
- * @brief   durchläuft five_guys-Array.
+ * @brief   durchläuft five_guys-Array, das für aktuelle Zeile befüllt wurde.
             Gibt pro Aufruf den Index der Farbe zurück, welche bei der Berechnung mit den jeweiligen box-Array-Werten 
             zurückgegeben wird.
             Erhöht nach jedem Aufruf five_guys_x_offset
@@ -216,6 +241,6 @@ static uint16_t get_avg_color(uint8_t red, uint8_t green, uint8_t blue) {
  ******************************************************************************
  */
 uint8_t compress_pixels_to_color () {
-    five_guys_to_box(box_width);
+    five_guys_to_box(box_width); //evtl. rückgabewert prüfen
     return calculate_avgcolor_index();
 }
