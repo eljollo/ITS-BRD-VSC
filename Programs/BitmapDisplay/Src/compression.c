@@ -63,17 +63,16 @@ int init_box_values() {
 /**
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
- * @brief   Speichert 16Bit-Farbwerte der Pixel von 5 Zeilen der Bitmap 
-            in five-guys-Array.
-            
- * @param void
- * @retval EOK
+ * @brief   Speichert 16Bit-Farbwerte der Pixel von maximal 5 Zeilen der Bitmap in five-guys-Array.
+ * @param uint8_t anzahl der zu befüllenden Zeilen, abhängig vom Komprimierungsfaktor.
+ * @retval bool bm_finished, false, wenn dateiende (noch) nicht erreicht wurde.
  ******************************************************************************
  */
  static Coordinate pencil_tip; //evtl. nutzen
  //delta() durch delta_val() ersetzen, das bei offset 0 in box schreibt
+
  bool fill_five_guys(uint16_t box_width) {
-    int first_byte = nxt_chr();
+   int first_byte = nxt_chr();
    CHECK_OR_RETURN(first_byte != EOF, READ_ERR);
    int second_byte = nxt_chr();
    CHECK_OR_RETURN(second_byte != EOF, READ_ERR);
@@ -86,6 +85,10 @@ int init_box_values() {
     switch (second_byte) {
         case 0x00:
         line = line+1;
+        //prüft, ob noch zeilen befüllt werden dürfen
+        if (line == box_width) {
+            return bm_finished;
+        }
         break;
         case 0x01:
         bm_finished = true;
