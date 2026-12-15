@@ -1,15 +1,17 @@
 /**
- * @file headercheck.h
+ ******************************************************************************
+ * @file header_handling.h
  * @author Thomas Ramba, Matr.Num.: 2842594
- * @date Nov 2026
+ * @date Dez 2026
  *
  * @brief Wertet die aus den Headern (BITMAPFILEHEADER & BITMAPINFOHEADER)
  * benötigten Infromationen aus und speichert benötigte Werte (etwa bfOffBits)
  * in Variablen zwischen.
+ ******************************************************************************
  */
 
-#ifndef _HEADERCHECK_H
-#define _HEADERCHECK_H
+#ifndef _HEADER_HANDLING_H
+#define _HEADER_HANDLING_H
 
 // ========== INCLUDES ==========
 #include <stdint.h>
@@ -29,6 +31,8 @@ int check_8_bit_rle_requirements(void);
  * @author  Thomas Ramba, Matr.Num.: 2842594
  * @brief   gibt die Differenz von Ende der Palette bis Anfang des Pixelbereichs
  * in Byte.
+ * @param   distance_to_pixels - Adresse an der Wert ("ausstehende Byte bis
+ * Pixelbereich") gespeichert wird.
  * @return  Fehlercode (definiert in errorhandler.h) oder bei Erfolg EOK.
  ******************************************************************************
  */

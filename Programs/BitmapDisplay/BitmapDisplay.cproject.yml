@@ -187,9 +187,9 @@ project:
     - group: Program/User/Inc
       files:
         - file: ../../ITS_BRD_LIB/Inc/lcd.h
-        - file: Inc/display_output_tom.h
-        - file: Inc/color_handling_tom.h
-        - file: Inc/headercheck_tom.h
+        - file: Inc/draw_on_display.h
+        - file: Inc/color_handling.h
+        - file: Inc/header_handling.h
 
     # Benutzerdefinierte Programmdateien
     - group: Program/User/Src
@@ -208,10 +208,10 @@ project:
         - file: Src/usbd_cdc_if.c
         - file: Src/usbd_conf.c
         - file: Src/usbd_desc.c
-        - file: Src/color_handling_tom.c
-        # - file: Src/display_output_tom.c
-        - file: Src/draw_line_by_line.c
-        - file: Src/headercheck_tom.c
+        - file: Src/color_handling.c
+        - file: Src/draw_pixel_by_pixel.c
+        # - file: Src/draw_line_by_line.c
+        - file: Src/header_handling.c
 
   components:
     - component: ARM::CMSIS:CORE

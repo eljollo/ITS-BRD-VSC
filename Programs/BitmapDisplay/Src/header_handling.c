@@ -1,15 +1,17 @@
 /**
- * @file headercheck.c
+ ******************************************************************************
+ * @file header_handling.c
  * @author Thomas Ramba, Matr.Num.: 2842594
- * @date Nov 2026
+ * @date Dez 2026
  *
  * @brief enthält Implementierungen der in headercheck.h deklarierten
  * Funktionen.
+ ******************************************************************************
  */
 
 // ========== INCLUDES ==========
 #include "BMP_types.h"
-#include "color_handling_tom.h"
+#include "color_handling.h"
 #include "errorhandler.h"
 #include "headers.h"
 #include <stdint.h>
@@ -34,6 +36,15 @@ int check_8_bit_rle_requirements(void) {
 }
 
 // SPEICHERT WERT VON BFOFFBITS (bfOffBits aus BITMAPFILEHEADER)
+/**
+ ******************************************************************************
+ * @author  Thomas Ramba, Matr.Num.: 2842594
+ * @brief   holt sich bfOffBits (Offset von Anfang FILEHEADER bis bitmap bits)
+ * aus FILEHEADER und speichert diese in offbits.
+ * @param   offbits - Adresse für bfOffBits-Wert.
+ * @return  liefert fehlerwert genutzter Hilfsfunktionen bzw. EOK bei Erfolg.
+ ******************************************************************************
+ */
 static int get_bfoffbits(uint32_t *offbits) {
    RETURN_ON_ERROR(get_file_hdr(&file_hdr_check));
    *offbits = file_hdr_check.bfOffBits;

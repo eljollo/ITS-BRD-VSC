@@ -1,13 +1,15 @@
 /**
- * @file display_output.h
+ ******************************************************************************
+ * @file draw_on_display.h
  * @author Thomas Ramba, Matr.Num.: 2842594
- * @date Nov 2026
+ * @date Dez 2026
  *
  * @brief Enthält funktionen für die Displayausgabe von BMP Bildern.
+ ******************************************************************************
  */
 
-#ifndef _DISPLAY_OUTPUT_H
-#define _DISPLAY_OUTPUT_H
+#ifndef _DRAW_ON_DISPLAY_H
+#define _DRAW_ON_DISPLAY_H
 
 /**
  ******************************************************************************

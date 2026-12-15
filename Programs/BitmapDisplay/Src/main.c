@@ -19,20 +19,16 @@
  *
  ******************************************************************************
  */
-// #define PIXEL_BY_PIXEL
-#ifndef PIXEL_BY_PIXEL
-#define LINE_BY_LINE
-#endif
 
 #include "LCD_GUI.h"
 #include "LCD_Touch.h"
-#include "color_handling_tom.h" // ===== NEW =====
-#include "display_output_tom.h" // ===== NEW =====
+#include "color_handling.h"  // ===== NEW =====
+#include "draw_on_display.h" // ===== NEW =====
 #include "error.h"
 #include "errorhandler.h" /* EOK */
 #include "fileHeader.h"   /* input_file_header */
 #include "fontsFLASH.h"
-#include "headercheck_tom.h" // ===== NEW =====
+#include "header_handling.h" // ===== NEW =====
 #include "init.h"
 #include "input.h" /* ask_transport, init_input */
 #include "usb_clock_config.h"
@@ -82,24 +78,7 @@ int main(void) {
       if (status == EOK) {
          status = draw_on_display();
       }
-
-      /* Naechste Datei oeffnen, BITMAP-Header einlesen + pruefen und auf dem
-         Display ausgeben; danach wartet input_file_header() selbst ohne
-         Textausgabe auf S5 (PF5) und loescht dann das Display -- ein
-         Tastendruck (egal wie lange) genuegt fuer den naechsten Header. */
-      // if (EOK != input_file_header()) {
-      //    /* Fehler wurde bereits im Error-Handler auf dem LCD gemeldet und
-      //       die laufende Operation abgebrochen; Meldung stehen lassen, erst
-      //       S5 (PF5) fordert die naechste Datei an. */
-      //    wait_for_s_i(BUTTON_S5);
-      // }
       wait_for_s_i(BUTTON_S5);
-
-      // Ausgabe des Bildes
-      //-- Printen der Werte Farbe
-      // beim Printen der Werte Farbe in neuer tabelle über originalen 8 bit
-      //   Index adressieren
-      // Sonderfälle abdecken bei 8-Bit einlesen
    }
 }
 // EOF

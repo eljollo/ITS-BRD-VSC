@@ -2,14 +2,15 @@
  ******************************************************************************
  * @file    color_handling.c
  * @author  Thomas Ramba, Matr.Num.: 2842594
- * @date    Nov 2026
+ * @date    Dez 2026
  *
  * @brief   enthält Implementierungen der in color_handling.h deklarierten
  * Funktionen.
  ******************************************************************************
  */
+
 // ========== INCLUDES ==========
-#include "color_handling_tom.h"
+#include "color_handling.h"
 #include "BMP_types.h"
 #include "errorhandler.h"
 #include "headers.h"
@@ -31,6 +32,16 @@ static BITMAPINFOHEADER info_hdr_palette;
 
 // ========== FUNKTIONEN ==========
 // HILFSFUNKTION FÜR PALETTENGRÖSSE (biClrUsed)
+/**
+ ******************************************************************************
+ * @author  Thomas Ramba, Matr.Num.: 2842594
+ * @brief   liest aus der biClrUsed des INFOHEADERs die Größe der Palette
+ * (Anzahl der genuitzten color-Indexe) und speichert diese an der adresse der
+ * Variable palette_size.
+ * @param   palette_size - Adresse der Variable palette_size.
+ * @return  liefert fehlerwert genutzter Hilfsfunktionen bzw. EOK bei Erfolg.
+ ******************************************************************************
+ */
 static int get_palette_size(uint32_t *palette_size) {
    RETURN_ON_ERROR(get_info_hdr(&info_hdr_palette));
    if (info_hdr_palette.biClrUsed == 0) {
@@ -42,6 +53,16 @@ static int get_palette_size(uint32_t *palette_size) {
 }
 
 // ORIGINALE PALETTE IN SPEICHER ABLEGEN
+/**
+ ******************************************************************************
+ * @author  Thomas Ramba, Matr.Num.: 2842594
+ * @brief   liest via der Funktion read_file (aus input.c) die gesamte
+ * Original-Palette ein und legt sie in den Speicher (an die Adresse von
+ * palette_orig).
+ * @param   palette_orig - Adresse der Original Palette.
+ * @return  liefert fehlerwert genutzter Hilfsfunktionen bzw. EOK bei Erfolg.
+ ******************************************************************************
+ */
 static int get_orig_palette(RGBQUAD *palette_orig) {
    RETURN_ON_ERROR(get_palette_size(&palette_size));
    CHECK_OR_RETURN(palette_size == (uint32_t)read_file((char *)palette_orig,
@@ -52,6 +73,16 @@ static int get_orig_palette(RGBQUAD *palette_orig) {
 }
 
 // CONVERT ORIGINAL FABRE ZU 16-BIT FARBE
+/**
+ ******************************************************************************
+ * @author  Thomas Ramba, Matr.Num.: 2842594
+ * @brief   konvertiert die 8-bit RGB-Farben des RGBQUAD-structs zu einer 16-bit
+ * Farbe für das LCD-Display.
+ * @param   palette_color - RGBQUAD-struct mit den 3 Farben (und 8-bit reserved,
+ * hier aber uninteressant).
+ * @return  liefert fehlerwert genutzter Hilfsfunktionen bzw. EOK bei Erfolg.
+ ******************************************************************************
+ */
 static uint16_t convert_color(RGBQUAD palette_color) {
    uint16_t color;
    uint8_t red = palette_color.rgbRed >> RIGHT_SHIFT_RED_N_BLUE;
@@ -69,29 +100,3 @@ int read_convert_save_palette(void) {
    }
    return EOK;
 }
-
-// ========== AUFBAU / STRUKTUR ==========
-// BITMAPFILEHEADER
-// bfType       - Filetype - muss BM (0x4d42) sein
-// bfSize       - bitmap größe - in bytes
-// bfReserved1  - reserviert - muss Null sein
-// bfReserved2  - reserviert - muss Null sein
-// bfOffBits    - OFFSET (in bytes) von Anfang BITMAPFILEHEADER bis struktur
-// der bitmap
-
-// BITMAPINFOHEADER
-// biSize
-// biWidth
-// biHeight
-// biPlanes
-// biBitCount       - anzahl bits-per-pixel - für unsere kodierung müsste
-// das 24 sein (also 3-Byte Triplet pro Farbe) biCompression    - BI_RLE8
-// (=1)  - Voraussetzung für die RLE Kodierung biSizeImage biXPelsPerMeter
-// biYPelsPerMeter
-// biClrUsed
-// biClrImportant
-
-// ========== TO DO ==========
-// GUI_drqwPoint auf Farbe die gegeben wird verweisen Check bei Abruf der
-// Farbe, ob diese auch in der Palette existiert (bspw keine Farbe wo die
-// zweite Zahl außerhalb der palette liegt)
