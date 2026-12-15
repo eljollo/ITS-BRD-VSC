@@ -37,6 +37,7 @@
 #include "../Inc/input.h" /* ask_transport, init_input */
 #include "../Inc/usb_clock_config.h"
 #include <timer.h>
+#include "../Inc/compression.h"
 
 /**
  * @brief  Main program
@@ -71,6 +72,17 @@ int main(void) {
       if (status == EOK) {
          // Check, ob 8 Bit RLE Bedingungen erfüllt sind
          status = check_8_bit_rle_requirements();
+      }
+      if (status == EOK) {
+         //Check ob Komprimierung notwendig ist
+         is_compression_nessecary();
+      }
+      if (status == IMG_SIZE_ERR) {
+         //falls Komprimierung notwendig ist, prüfen ob möglich
+         is_compression_possible();
+      }
+      if (status == COMP_SUPPORTED) {
+         compression_init();
       }
       if (status == EOK) {
          // liest, konvertiert, und speichert Palette

@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include "../Inc/headers.h"
 #include "../Inc/input.h"
 #include "../Inc/errorhandler.h" 
 #include "../Inc/color_handling_tom.h"
@@ -15,12 +16,41 @@
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
  * @brief   prüft, ob die Bildabmessungen also biWidth und biHeight, eine 
-            Komprimierung erlauben.
+            Komprimierung notwendig machen
  * @param LONG biWidth, LONG biHeight
- * @retval bool isComp_possible = true, falls komprimiert auf Display darstellbar.
-           Sonst false
+ * @retval is_comp_necessary = false, gibt EOK zurück, falls keine Komprimierung nötig
+           is_comp_necessary = true, gibt IMG_SIZE_ERR zurück
  ******************************************************************************
- */
+ */ 
+int is_compression_nessecary() {
+    BITMAPINFOHEADER info_hdr_c;
+    get_info_hdr(&info_hdr_c);
+    bool is_comp_necessary = false;
+    is_comp_necessary = (info_hdr_c.biHeight > LCD_Y_MAXPIXEL) && ( info_hdr_c.biWidth> LCD_X_MAXPIXEL);
+    if (is_comp_necessary) {
+        return IMG_SIZE_ERR;
+    }
+    return EOK;
+}
+
+//evtl. diese funktion in headercheck-/headers-Modul packen
+//wird aufgerufen, wenn is_compression_necessary = IMG_SIZE_ERR 
+int is_compression_possible() {
+    BITMAPINFOHEADER info_hdr_cp;
+    get_info_hdr(&info_hdr_cp);
+    bool is_comp_possible = false;
+    is_comp_possible = (info_hdr_cp.biHeight <= LCD_Y_MAXPIXEL*BOX_MAX) && (info_hdr_cp.biWidth <= LCD_X_MAXPIXEL*BOX_MAX);
+    if (is_comp_possible) {
+        return COMP_SUPPORTED;
+    }
+    return UNSUPPORTED_FORMAT_ERR;
+}
+
+//lokale vergleichsfunktion (NO_LINT)
+static int min_int(int a, int b) {
+    return (a < b) ? a : b;
+}
+
 //skalierungsfaktor-variablen
 int scale;
 uint16_t scale_x;
@@ -36,18 +66,6 @@ static uint16_t box[BOX_MAX][BOX_MAX];
 static uint16_t five_guys[BOX_MAX][LCD_X_MAXPIXEL];
 static uint16_t five_guys_x_offset;
 
-//evtl. diese funktion in headercheck-/headers-Modul packen
-bool is_compression_possible(LONG bi_width, LONG bi_height) {
-    bool is_comp_possible = false;
-    is_comp_possible = (bi_height <= LCD_Y_MAXPIXEL*BOX_MAX) && (bi_width <= LCD_X_MAXPIXEL*BOX_MAX);
-    return is_comp_possible;
-}
-
-//lokale vergleichsfunktion (NO_LINT)
-static int min_int(int a, int b) {
-    return (a < b) ? a : b;
-}
-
 /**
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
@@ -58,9 +76,11 @@ static int min_int(int a, int b) {
  * @retval EOK
  ******************************************************************************
  */
-int compression_init(LONG bi_width, LONG bi_height) {
-    RETURN_ON_ERROR(scale_x = bi_width);
-    RETURN_ON_ERROR( scale_y = bi_height);
+int compression_init() {
+    BITMAPINFOHEADER info_hdr_ci;
+    get_info_hdr(&info_hdr_ci);
+    RETURN_ON_ERROR(scale_x = info_hdr_ci.biWidth);
+    RETURN_ON_ERROR( scale_y = info_hdr_ci.biHeight);
     RETURN_ON_ERROR(five_guys_x_offset = 0); //bei verarbeitung von mehreren Bildern hintereinander nötig
     RETURN_ON_ERROR(scale = min_int(scale_x, scale_y));
     RETURN_ON_ERROR(box_width = (uint16_t)ceil(1.0 / scale));

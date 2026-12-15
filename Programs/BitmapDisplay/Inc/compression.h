@@ -14,15 +14,27 @@
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
  * @brief   prüft, ob die Bildabmessungen also biWidth und biHeight, eine 
+            Komprimierung notwendig machen
+ * @param void
+ * @retval isComp_necessary = false, gibt EOK zurück, falls keine Komprimierung nötig
+           isComp_necessary = true, gibt IMG_SIZE_ERR zurück
+ ******************************************************************************
+ */ 
+int is_compression_nessecary();
+ 
+/**
+ ******************************************************************************
+ * @author  Lasse Bruhn, Matr.Num.: 2880211
+ * @brief   prüft, ob die Bildabmessungen also biWidth und biHeight, eine 
             Komprimierung erlauben.
             wird aufgerufen, wenn Komprimierung notwendig ist
-            (per Headercheck, oder in main prüfen)
- * @param LONG biWidth, LONG biHeight
- * @retval bool isComp_possible = true, falls komprimiert auf Display darstellbar.
-           Sonst false
+            (je nach retval von is_compression_nessecary() )
+ * @param void
+ * @retval isComp_possible = true gibt EOK zurück, falls komprimiert auf Display darstellbar.
+           isComp_possible = false gibt sonst IMG_SIZE_ERROR zurück
  ******************************************************************************
  */
-bool is_compression_possible(LONG bi_width, LONG bi_height);
+int is_compression_possible();
 
 //Konstante für box-Array-Definition (da kein malloc-verwendet wird und variable-length mit compile-time-Werten nicht möglich)
 #define BOX_MAX 5
@@ -37,7 +49,7 @@ bool is_compression_possible(LONG bi_width, LONG bi_height);
  * @retval EOK
  ******************************************************************************
  */
-int compression_init(LONG bi_width, LONG bi_height);
+int compression_init();
 
 /**
  ******************************************************************************
