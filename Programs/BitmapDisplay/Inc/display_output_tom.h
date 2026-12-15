@@ -25,6 +25,6 @@ int travel_distance_to_pixelstart(void);
  * @return  XXX.
  ******************************************************************************
  */
-int draw_on_display(void);
+int draw_on_display(int status);
 
 #endif

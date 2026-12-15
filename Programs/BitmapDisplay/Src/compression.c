@@ -72,20 +72,20 @@ static uint16_t five_guys_x_offset;
  * @brief   Aufrufen, wenn is_compression_possible(...) True zurückgibt, 
             jeweils vor Befüllung von Zeilenspeicher-Array five_guys 
            initialisierung von Variablen. Berechnet Komprimierungsfaktor.
- * @param  LONG biWidth, biHeight-Werte aus Info-header
- * @retval EOK
+ * @param  void
+ * @retval COMP_CASE oder error-Constant
  ******************************************************************************
  */
 int compression_init() {
     BITMAPINFOHEADER info_hdr_ci;
     get_info_hdr(&info_hdr_ci);
-    RETURN_ON_ERROR(scale_x = info_hdr_ci.biWidth);
-    RETURN_ON_ERROR( scale_y = info_hdr_ci.biHeight);
-    RETURN_ON_ERROR(five_guys_x_offset = 0); //bei verarbeitung von mehreren Bildern hintereinander nötig
-    RETURN_ON_ERROR(scale = min_int(scale_x, scale_y));
-    RETURN_ON_ERROR(box_width = (uint16_t)ceil(1.0 / scale));
-    RETURN_ON_ERROR(fill_five_guys()); //definition folgt weiter unten
-    return EOK;
+    scale_x = info_hdr_ci.biWidth;
+    scale_y = info_hdr_ci.biHeight;
+    five_guys_x_offset = 0; //bei verarbeitung von mehreren Bildern hintereinander nötig
+    scale = min_int(scale_x, scale_y);
+    box_width = (uint16_t)ceil(1.0 / scale);
+    init_five_guys(); //definition folgt weiter unten
+    return COMP_CASE;
 }
 
 /**
@@ -103,6 +103,24 @@ int init_box_values() {
     for (uint8_t i=0; i< BOX_MAX; i++) {
         for (uint8_t j=0; j<BOX_MAX; j++) {
             RETURN_ON_ERROR(box[i][j] = 0);
+        }
+    }
+    return EOK;
+}
+
+/**
+ ******************************************************************************
+ * @author  Lasse Bruhn, Matr.Num.: 2880211
+ * @brief   setzt alle Werte in five_guys-Array auf 0.
+            wird vor jedem Aufruf von fill_five_guys aufgerufen.
+ * @param void
+ * @retval EOK
+ ******************************************************************************
+ */
+int init_five_guys() {
+    for (uint8_t row = 0; row < BOX_MAX; row++) {
+        for (uint16_t column = 0; column < LCD_X_MAXPIXEL; column++) {
+            five_guys[row][column] = 0;
         }
     }
     return EOK;

@@ -68,6 +68,7 @@ int main(void) {
 
    while (1) {
       GUI_clear(LCD_BACKGROUND);
+      int compression = 0; //standardmäßig keine Komprimierung
       int status = input_file_header();
       if (status == EOK) {
          // Check, ob 8 Bit RLE Bedingungen erfüllt sind
@@ -75,16 +76,17 @@ int main(void) {
       }
       if (status == EOK) {
          //Check ob Komprimierung notwendig ist
-         is_compression_nessecary();
+         status = is_compression_nessecary();
       }
       if (status == IMG_SIZE_ERR) {
          //falls Komprimierung notwendig ist, prüfen ob möglich
-         is_compression_possible();
+         status = is_compression_possible();
       }
       if (status == COMP_SUPPORTED) {
-         compression_init();
+         status = compression_init(); //warum => status = 1280 danach?
+         compression = COMP_CASE;
       }
-      if (status == EOK) {
+      if (status == EOK || status == COMP_CASE) {
          // liest, konvertiert, und speichert Palette
          status = read_convert_save_palette();
       }
@@ -92,7 +94,7 @@ int main(void) {
          status = travel_distance_to_pixelstart();
       }
       if (status == EOK) {
-         status = draw_on_display();
+         status = draw_on_display(compression);
       }
 
       /* Naechste Datei oeffnen, BITMAP-Header einlesen + pruefen und auf dem

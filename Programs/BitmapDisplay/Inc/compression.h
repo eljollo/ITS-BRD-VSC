@@ -67,7 +67,8 @@ int init_box_values();
  ******************************************************************************
  * @author  Lasse Bruhn, Matr.Num.: 2880211
  * @brief   setzt alle Werte in five_guys-Array auf 0.
-            wird vor jedem Aufruf von fill_five_guys aufgerufen.
+            wird vor jedem Aufruf von fill_five_guys aufgerufen, 
+            sowie von compression_init()
  * @param void
  * @retval EOK
  ******************************************************************************

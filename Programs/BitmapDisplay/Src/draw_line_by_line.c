@@ -153,22 +153,34 @@ static int fill_bmp_row(bool *bm_finished) {
  */
 static int fill_bmp_row_compressed(bool *bm_finished) {
    *bm_finished = false;
-   init_five_guys();
-   RETURN_ON_ERROR(*bm_finished = fill_five_guys());
+   //init_five_guys();
+   *bm_finished = fill_five_guys();
    for (int i=0; i<LCD_X_MAXPIXEL; i++) {
-      RETURN_ON_ERROR(bmp_row[i] = palette[compress_pixels_to_color()]);
+      bmp_row[i] = palette[compress_pixels_to_color()];
    }
    return EOK;
 }
 
 // BITMAP AUF DISPLAY DARSTELLEN
 
-int draw_on_display(void) {
+int draw_on_display(int status) {
    //für den fall dass komprimiert werden muss:
+   if (status == COMP_CASE) {
+      init_pencil();
+      bool bm_finished = false;
+      while (!bm_finished) {
+         init_five_guys();
+         RETURN_ON_ERROR(fill_bmp_row_compressed(&bm_finished));
+         //in bmp_row geschriebene Zeile ausgeben:
+         draw_line();
+      }
+      return EOK;
+   }
+   //bitmap muss nicht komprimiert werden:
    init_pencil();
    bool bm_finished = false;
    while (!bm_finished) {
       RETURN_ON_ERROR(fill_bmp_row(&bm_finished));
-   }
+      }
    return EOK;
 }
