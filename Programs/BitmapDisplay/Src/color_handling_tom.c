@@ -31,7 +31,7 @@ static BITMAPINFOHEADER info_hdr_palette;
 
 // ========== FUNKTIONEN ==========
 // HILFSFUNKTION FÜR PALETTENGRÖSSE (biClrUsed)
-int get_palette_size(uint32_t *palette_size) {
+static int get_palette_size(uint32_t *palette_size) {
    RETURN_ON_ERROR(get_info_hdr(&info_hdr_palette));
    if (info_hdr_palette.biClrUsed == 0) {
       *palette_size = MAX_PALETTE_SIZE;

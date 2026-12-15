@@ -33,12 +33,14 @@ int check_8_bit_rle_requirements(void) {
    return EOK;
 }
 
+// SPEICHERT WERT VON BFOFFBITS (bfOffBits aus BITMAPFILEHEADER)
 static int get_bfoffbits(uint32_t *offbits) {
    RETURN_ON_ERROR(get_file_hdr(&file_hdr_check));
    *offbits = file_hdr_check.bfOffBits;
    return EOK;
 }
 
+// BESTIMMT "FEHLENDE" DISTANZ VON ENDE HEADER BIS ANFANG PIXELBEREICH
 int get_distance_to_pixels(uint32_t *distance_to_pixels) {
    RETURN_ON_ERROR(get_bfoffbits(&offbits));
    uint32_t header_and_palette_size =
@@ -48,6 +50,3 @@ int get_distance_to_pixels(uint32_t *distance_to_pixels) {
    *distance_to_pixels = offbits - header_and_palette_size;
    return EOK;
 }
-
-// funktionm zum erhalt des OffSets - muss bfOffBits aus BITMAPFILEHEADER
-// extrahieren

@@ -4,7 +4,7 @@
  * @date Nov 2026
  *
  * @brief enthält Implementierungen der in display_output.h deklarierten
- * Funktionen.
+ * Funktionen sowie weiterer intern verwendeter Hilfsfunktionen.
  */
 
 // ========== INCLUDES ==========
@@ -73,7 +73,7 @@ static int delta(void) {
 
    for (int i = 0; i < first_byte; i++) {
       if (pos_in_bmp_row < LCD_WIDTH) {
-         bmp_row[pos_in_bmp_row + i] = BLACK;
+         bmp_row[pos_in_bmp_row + i] = BLACK; // CHECK OB BENÖTIGT KANN EIG RAUS
          pos_in_bmp_row++;
       }
    }

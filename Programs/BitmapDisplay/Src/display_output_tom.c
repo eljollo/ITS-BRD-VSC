@@ -4,7 +4,7 @@
  * @date Nov 2026
  *
  * @brief enthält Implementierungen der in display_output.h deklarierten
- * Funktionen.
+ * Funktionen sowie weiterer intern verwendeter Hilfsfunktionen.
  */
 
 // ========== INCLUDES ==========

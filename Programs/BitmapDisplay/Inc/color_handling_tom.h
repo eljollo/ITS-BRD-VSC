@@ -25,7 +25,7 @@ extern uint32_t palette_size;
  * @return  liefert fehlerwert genutzter Hilfsfunktionen bzw. EOK bei Erfolg.
  ******************************************************************************
  */
-int get_palette_size(uint32_t *palette_size);
+// int get_palette_size(uint32_t *palette_size);
 
 /**
  ******************************************************************************

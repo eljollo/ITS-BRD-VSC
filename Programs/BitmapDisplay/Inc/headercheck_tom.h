@@ -27,7 +27,7 @@ int check_8_bit_rle_requirements(void);
 /**
  ******************************************************************************
  * @author  Thomas Ramba, Matr.Num.: 2842594
- * @brief   gibt die Differenz von ende der Palette bis Anfang des Pixelbereichs
+ * @brief   gibt die Differenz von Ende der Palette bis Anfang des Pixelbereichs
  * in Byte.
  * @return  Fehlercode (definiert in errorhandler.h) oder bei Erfolg EOK.
  ******************************************************************************
