@@ -38,6 +38,8 @@ int is_compression_possible();
 
 //Konstante für box-Array-Definition (da kein malloc-verwendet wird und variable-length mit compile-time-Werten nicht möglich)
 #define BOX_MAX 5
+//five_guys_column_number
+#define MAX_SOURCE_WIDTH (LCD_X_MAXPIXEL * BOX_MAX)
 
 /**
  ******************************************************************************

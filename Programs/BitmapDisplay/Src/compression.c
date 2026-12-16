@@ -63,7 +63,7 @@ uint16_t box_width;
 //deklaration in c-file, da variablen nur von funktionen aus diesem Modul genutzt werden (sollen)
 //box-Array wird mit maximaler mögl. Länge definiert, weil Array-Größe zu compile-time feststehen muss
 static uint16_t box[BOX_MAX][BOX_MAX];
-static uint16_t five_guys[BOX_MAX][LCD_X_MAXPIXEL];
+static uint16_t five_guys[BOX_MAX][MAX_SOURCE_WIDTH];
 static uint16_t five_guys_x_offset;
 
 /**
@@ -119,7 +119,7 @@ int init_box_values() {
  */
 int init_five_guys() {
     for (uint8_t row = 0; row < BOX_MAX; row++) {
-        for (uint16_t column = 0; column < LCD_X_MAXPIXEL; column++) {
+        for (uint16_t column = 0; column < MAX_SOURCE_WIDTH; column++) {
             five_guys[row][column] = 0;
         }
     }
@@ -136,47 +136,81 @@ int init_five_guys() {
  * @retval bool bm_finished, false, wenn dateiende (noch) nicht erreicht wurde.
  ******************************************************************************
  */
- int fill_five_guys(bool *bm_finished) {
-   int first_byte = nxt_chr();
-   CHECK_OR_RETURN(first_byte != EOF, READ_ERR);
-   int second_byte = nxt_chr();
-   CHECK_OR_RETURN(second_byte != EOF, READ_ERR);
 
-   *bm_finished = false;
+ //hilfsfuntion. liest, nächstes byte und schreibt gelesenen Wert an übergebene adresse
+ static int read_required_byte(int *value)
+{
+    *value = nxt_chr();
+    CHECK_OR_RETURN(*value != EOF, READ_ERR);
+    return EOK;
+}
 
-   int line = 0; //line_number
-   switch (first_byte) {
-    case 0x00:
-    switch (second_byte) {
-        case 0x00:
-        line = line+1;
-        //prüft, ob noch zeilen befüllt werden dürfen
-        if (line == box_width) {
-            return *bm_finished;
+int fill_five_guys(bool *finished)
+{
+    uint32_t row = 0;
+    uint32_t column = 0;
+    BITMAPINFOHEADER info_hdr_f;
+    get_info_hdr(&info_hdr_f);
+    uint16_t source_width = info_hdr_f.biWidth;
+    *finished = false;
+    RETURN_ON_ERROR(init_five_guys());
+    five_guys_x_offset = 0;
+
+    while (row < box_width) {
+        int byte1;
+        int byte2;
+
+        RETURN_ON_ERROR(read_required_byte(&byte1));
+        RETURN_ON_ERROR(read_required_byte(&byte2));
+
+        //encoded-case:
+        if (byte1 != 0) {
+            CHECK_OR_RETURN((uint32_t)byte2 < palette_size, COL_TAB_ERR);
+            CHECK_OR_RETURN(column + (uint32_t)byte1 <= source_width, FORMAT_ERR);
+
+            for (int i = 0; i < byte1; i++) {
+                five_guys[row][column++] = palette[byte2];
+            }
+            continue;
         }
-        break;
-        case 0x01:
-        *bm_finished = true;
-        break;
-        return EOF;
-        case 0x02:
-        break;
-        //second_byte > 2:
-        default:
-        for(int i=0; i<second_byte; i++) {
-            five_guys[line][i] = palette[(uint8_t) nxt_chr()];
+
+        if (byte2 == 0) {              /* End of line */
+            column = 0;
+            row++;
+        } else if (byte2 == 1) {       /* End of bitmap */
+            *finished = true;
+            return EOK;
+        } else if (byte2 == 2) {       /* Delta */
+            int delta_x;
+            int delta_y;
+            RETURN_ON_ERROR(read_required_byte(&delta_x));
+            RETURN_ON_ERROR(read_required_byte(&delta_y));
+
+            CHECK_OR_RETURN(column + (uint32_t)delta_x <= source_width, FORMAT_ERR);
+            column += (uint32_t)delta_x;
+            row += (uint32_t)delta_y;
+        } 
+        else {                       /* Absolute mode: value literal pixels */
+            uint32_t literal_count = (uint32_t)byte2;
+            CHECK_OR_RETURN(column + literal_count <= source_width, FORMAT_ERR);
+
+            for (uint32_t i = 0; i < literal_count; i++) {
+                int palette_index;
+                RETURN_ON_ERROR(read_required_byte(&palette_index));
+                CHECK_OR_RETURN((uint32_t)palette_index < palette_size,
+                                COL_TAB_ERR);
+                five_guys[row][column++] = palette[palette_index];
+            }
+
+            if ((literal_count & 1U) != 0U) {
+                int padding_byte;
+                RETURN_ON_ERROR(read_required_byte(&padding_byte));
+            }
         }
-        break;
-   }
-   break;
-   //encoded-case:
-    default:
-    for (int j = 0; j<first_byte; j++) {
-        five_guys[line][j]= palette[second_byte]; //i = pencil_tip.y evtl.
-        }
- }
- return EOK;
- }
+    }
+
+    return EOK;
+}
 
  /**
  ******************************************************************************

@@ -151,15 +151,16 @@ static int fill_bmp_row(bool *bm_finished) {
  * @retval EOK bei erfolgreichem durchlauf sonst error-Constant
  ******************************************************************************
  */
-static int fill_bmp_row_compressed(bool *bm_finished) {
-   //init_five_guys();
-   fill_five_guys(bm_finished);
-   for (int i=0; i<LCD_X_MAXPIXEL; i++) {
-      bmp_row[i] = palette[compress_pixels_to_color()];
-   }
-   return EOK;
-}
+static int fill_bmp_row_compressed(bool *bm_finished)
+{
+    RETURN_ON_ERROR(fill_five_guys(bm_finished));
 
+    for (int i = 0; i < LCD_X_MAXPIXEL; i++) {
+        bmp_row[i] = palette[compress_pixels_to_color()];
+    }
+
+    return EOK;
+}
 // BITMAP AUF DISPLAY DARSTELLEN
 
 int draw_on_display(int status) {
@@ -168,10 +169,8 @@ int draw_on_display(int status) {
       init_pencil();
       bool bm_finished = false;
       while (!bm_finished) {
-         if(fill_bmp_row_compressed(&bm_finished) == EOK){
-         //in bmp_row geschriebene Zeile ausgeben:
+         RETURN_ON_ERROR(fill_bmp_row_compressed(&bm_finished));
          draw_line();
-         }
       }
       return EOK;
    }
