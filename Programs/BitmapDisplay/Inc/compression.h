@@ -1,4 +1,3 @@
-#include "MS_basetypes.h"
 #include <stdint.h>
 #include <stdbool.h>
 /**
@@ -52,6 +51,17 @@ int is_compression_possible();
  ******************************************************************************
  */
 int compression_init();
+
+/**
+ ******************************************************************************
+ * @author  Lasse Bruhn, Matr.Num.: 2880211
+ * @brief   berechnet Grenzwert für bmp_row-Zeilenarray, 
+            ab dem die restlichen Werte mit Hintergrundfarbe befüllt werden sollen.
+ * @param  void
+ * @retval uint16_t compression-output-width, also den berechneten Grenzwert
+ ******************************************************************************
+ */
+uint16_t compression_output_width(void);
 
 /**
  ******************************************************************************
@@ -114,7 +124,8 @@ int init_box_values();
  //constants for bitshift-Operations:
  #define REDSHARE_SHIFT 11
  #define GREEMSHARE_SHIFT1 5
- #define GREEMSHARE_SHIFT2 10
+ #define RED__BLUE_SHARE_AND_MASK 0x1F 
+ #define GREENSHARE_AND_MASK 0x3F
 
  /**
  ******************************************************************************

@@ -26,7 +26,7 @@ int is_compression_nessecary() {
     BITMAPINFOHEADER info_hdr_c;
     get_info_hdr(&info_hdr_c);
     bool is_comp_necessary = false;
-    is_comp_necessary = (info_hdr_c.biHeight > LCD_Y_MAXPIXEL) && ( info_hdr_c.biWidth> LCD_X_MAXPIXEL);
+    is_comp_necessary = (info_hdr_c.biHeight > LCD_Y_MAXPIXEL) || ( info_hdr_c.biWidth> LCD_X_MAXPIXEL);
     if (is_comp_necessary) {
         return IMG_SIZE_ERR;
     }
@@ -46,15 +46,7 @@ int is_compression_possible() {
     return UNSUPPORTED_FORMAT_ERR;
 }
 
-//lokale vergleichsfunktion (NO_LINT)
-static int min_int(int a, int b) {
-    return (a < b) ? a : b;
-}
 
-//skalierungsfaktor-variablen
-int scale;
-uint16_t scale_x;
-uint16_t scale_y;
 /*anzahl der zu befüllenden Zeilen in box-Array, d.h. Komprimierungsfaktor
  (bedeutet, wenn dieser z.b. 4 ist, dann werden 4/5 zeilen des five_guys-Arrays befüllt)
  die übergebene Anzahl an zeilen wird quasi zu einer zusammengefasst bei der Komprimierung*/
@@ -76,16 +68,42 @@ static uint16_t five_guys_x_offset;
  * @retval COMP_CASE oder error-Constant
  ******************************************************************************
  */
+
+//lokale vergleichsfunktion, für Bestimmung von Komprimierungsfaktor benötigt
+static int min_int(int param1, int param2) {
+    return (param1 < param2) ? param1 : param2;
+}
+
+//breite der zu komprimierenden Bitmap in Pixeln. Hilfsvariable
+static uint32_t source_width_px;
+
 int compression_init() {
     BITMAPINFOHEADER info_hdr_ci;
     get_info_hdr(&info_hdr_ci);
-    scale_x = info_hdr_ci.biWidth;
-    scale_y = info_hdr_ci.biHeight;
+    source_width_px = (uint32_t)info_hdr_ci.biWidth;
+
+    uint32_t factor_x = ((uint32_t)info_hdr_ci.biWidth + LCD_X_MAXPIXEL - 1U) / LCD_X_MAXPIXEL;
+    uint32_t factor_y = ((uint32_t)info_hdr_ci.biHeight + LCD_Y_MAXPIXEL - 1U) / LCD_Y_MAXPIXEL;
+
+    box_width = (uint16_t)((factor_x > factor_y) ? factor_x : factor_y);
     five_guys_x_offset = 0; //bei verarbeitung von mehreren Bildern hintereinander nötig
-    scale = min_int(scale_x, scale_y);
-    box_width = (uint16_t)ceil(1.0 / scale);
     init_five_guys(); //definition folgt weiter unten
     return COMP_CASE;
+}
+
+/**
+ ******************************************************************************
+ * @author  Lasse Bruhn, Matr.Num.: 2880211
+ * @brief   berechnet Grenzwert für bmp_row-Zeilenarray, 
+            ab dem die restlichen Werte mit Hintergrundfarbe befüllt werden sollen.
+            Wird in fill_bmp_row_compressed() aufgerufen
+ * @param  void
+ * @retval uint16_t compression-output-width, also den berechneten Grenzwert
+ ******************************************************************************
+ */
+uint16_t compression_output_width(void) {
+    //erklären wie berechnung funktioniert in docs ggf.
+    return (uint16_t)((source_width_px + box_width - 1U) / box_width);
 }
 
 /**
@@ -228,7 +246,7 @@ int fill_five_guys(bool *finished)
     //outer-loop: zeilen
     for (int i=0; i<box_width; i++) {
         for (int k=0; k<box_width; k++) {
-            RETURN_ON_ERROR(box[i][k] = five_guys[i][k+five_guys_x_offset]);
+            box[i][k] = five_guys[i][k+five_guys_x_offset];
         }
     }
     five_guys_x_offset = five_guys_x_offset + box_width;
@@ -247,11 +265,11 @@ int fill_five_guys(bool *finished)
  int get_rgb_share(uint16_t color, char rgb) {
     switch (rgb) {
         case 'r':
-            return (uint8_t)(color >> REDSHARE_SHIFT);
+            return (uint8_t)((color >> REDSHARE_SHIFT) & RED__BLUE_SHARE_AND_MASK);
         case 'g':
-            return (uint8_t)((color << GREEMSHARE_SHIFT1) >> GREEMSHARE_SHIFT2);
+            return (uint8_t)((color >> GREEMSHARE_SHIFT1) & GREENSHARE_AND_MASK);
         case 'b':
-            return (uint8_t)((color << REDSHARE_SHIFT) >> REDSHARE_SHIFT);
+            return (uint8_t)(color & RED__BLUE_SHARE_AND_MASK);
         default:
             return INTERNAL_ERR;
     }
@@ -275,41 +293,31 @@ static uint16_t get_avg_color(uint8_t red, uint8_t green, uint8_t blue) {
 
  uint8_t calculate_avgcolor_index() {
     uint8_t retval_index = 0;
-    uint16_t red_avg = 0;
-    uint16_t green_avg = 0;
-    uint16_t blue_avg = 0;
-    //addiert jeweils farbwerte der box-zusammen
+    uint32_t red_avg = 0;
+    uint32_t green_avg = 0;
+    uint32_t blue_avg = 0;
+    //addiert jeweils farbwerte der box-zusammen. Ergebnisse in jew. obige avg-Variable
     for (int row = 0; row < box_width; row++){
         for (int column=0; column<box_width; column++){
-            red_avg = red_avg + get_rgb_share(box[row][column], 'r');
-            green_avg = green_avg + get_rgb_share(box[row][column], 'g');
-            blue_avg = blue_avg + get_rgb_share(box[row][column], 'b');
+            red_avg = red_avg + (uint32_t) get_rgb_share(box[row][column], 'r');
+            green_avg = green_avg + (uint32_t) get_rgb_share(box[row][column], 'g');
+            blue_avg = blue_avg + (uint32_t) get_rgb_share(box[row][column], 'b');
         }
     }
     //durchschnitte der einzelnen farbwerte berechnen
-    uint8_t pixel_count = box_width * box_width; //anzahl pixel, die komprimiert werden
-    red_avg = (uint8_t)red_avg/pixel_count;
-    green_avg = (uint8_t)green_avg/pixel_count;
-    blue_avg = (uint8_t)blue_avg/pixel_count;
+    uint32_t pixel_count = box_width * box_width; //anzahl pixel, die komprimiert werden
+    red_avg = red_avg/pixel_count;
+    green_avg = green_avg/pixel_count;
+    blue_avg = blue_avg/pixel_count;
 
-    //searching for exact color-match in farbpalette:
-    for (uint32_t i=0; i<palette_size; i++) {
-        if (palette[i] == get_avg_color(red_avg, green_avg, blue_avg)){
-            retval_index = i;
-            return retval_index;
-        }
-    }
-    //nearest-search, if no exact color-match found:
+    //nearest-search for matching color(exact-match bei distance=0):
     uint32_t best_distance = UINT32_MAX; //exceeds uint16_t
     uint8_t best_index = 0;
 
     for (uint32_t i = 0; i < palette_size; i++) {
-        int32_t red_diff =
-            ((int32_t)get_rgb_share(palette[i], 'r') - (int32_t)red_avg) * 8;
-        int32_t green_diff =
-            ((int32_t)get_rgb_share(palette[i], 'g') - (int32_t)red_avg) * 4;
-        int32_t blue_diff =
-            ((int32_t)get_rgb_share(palette[i], 'b') - (int32_t)blue_avg) * 8;
+        int32_t red_diff = ((int32_t)get_rgb_share(palette[i], 'r') - (int32_t)red_avg) * 8;
+        int32_t green_diff = ((int32_t)get_rgb_share(palette[i], 'g') - (int32_t)green_avg) * 4;
+        int32_t blue_diff = ((int32_t)get_rgb_share(palette[i], 'b') - (int32_t)blue_avg) * 8;
 
         uint32_t distance = (uint32_t)(
             (red_diff * red_diff) +

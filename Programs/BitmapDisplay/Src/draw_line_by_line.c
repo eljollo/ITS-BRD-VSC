@@ -155,10 +155,15 @@ static int fill_bmp_row_compressed(bool *bm_finished)
 {
     RETURN_ON_ERROR(fill_five_guys(bm_finished));
 
-    for (int i = 0; i < LCD_X_MAXPIXEL; i++) {
-        bmp_row[i] = palette[compress_pixels_to_color()];
-    }
+    uint16_t output_width = compression_output_width();
 
+   for (uint16_t i = 0; i < output_width; i++) {
+        bmp_row[i] = palette[compress_pixels_to_color()];
+      }
+   //füllt restliche elemente mit hintergrundfarbe auf
+   for (uint16_t i = output_width; i < LCD_X_MAXPIXEL; i++) {
+        bmp_row[i] = BLACK;
+      }
     return EOK;
 }
 // BITMAP AUF DISPLAY DARSTELLEN
