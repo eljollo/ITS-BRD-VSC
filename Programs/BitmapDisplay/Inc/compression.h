@@ -97,7 +97,7 @@ int init_box_values();
  * @retval error-Constant, bzw. EOK
  ******************************************************************************
  */
- int fill_five_guys(bool *bm_finished);
+ int fill_five_guys(bool *bm_finished, uint8_t *rows_filled);
 
  /**
  ******************************************************************************

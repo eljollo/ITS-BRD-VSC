@@ -292,7 +292,6 @@ static uint16_t get_avg_color(uint8_t red, uint8_t green, uint8_t blue) {
 }
 
  uint8_t calculate_avgcolor_index() {
-    uint8_t retval_index = 0;
     uint32_t red_avg = 0;
     uint32_t green_avg = 0;
     uint32_t blue_avg = 0;

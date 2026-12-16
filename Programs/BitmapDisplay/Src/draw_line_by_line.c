@@ -151,19 +151,23 @@ static int fill_bmp_row(bool *bm_finished) {
  * @retval EOK bei erfolgreichem durchlauf sonst error-Constant
  ******************************************************************************
  */
-static int fill_bmp_row_compressed(bool *bm_finished)
+static int fill_bmp_row_compressed(bool *bm_finished, bool *row_available)
 {
-    RETURN_ON_ERROR(fill_five_guys(bm_finished));
+    uint8_t rows_filled;
+    RETURN_ON_ERROR(fill_five_guys(bm_finished, &rows_filled));
+    *row_available = rows_filled > 0;
+    if (!*row_available) {
+        return EOK;
+    }
 
     uint16_t output_width = compression_output_width();
 
-   for (uint16_t i = 0; i < output_width; i++) {
+    for (uint16_t i = 0; i < output_width; i++) {
         bmp_row[i] = palette[compress_pixels_to_color()];
-      }
-   //füllt restliche elemente mit hintergrundfarbe auf
-   for (uint16_t i = output_width; i < LCD_X_MAXPIXEL; i++) {
+    }
+    for (uint16_t i = output_width; i < LCD_X_MAXPIXEL; i++) {
         bmp_row[i] = BLACK;
-      }
+    }
     return EOK;
 }
 // BITMAP AUF DISPLAY DARSTELLEN
@@ -174,8 +178,12 @@ int draw_on_display(int status) {
       init_pencil();
       bool bm_finished = false;
       while (!bm_finished) {
-         RETURN_ON_ERROR(fill_bmp_row_compressed(&bm_finished));
-         draw_line();
+         bool row_available = false;
+         RETURN_ON_ERROR(fill_bmp_row_compressed(&bm_finished,
+                                                 &row_available));
+         if (row_available) {
+            draw_line();
+         }
       }
       return EOK;
    }
