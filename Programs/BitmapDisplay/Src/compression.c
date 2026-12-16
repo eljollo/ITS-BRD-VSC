@@ -76,18 +76,40 @@ static int min_int(int param1, int param2) {
 
 //breite der zu komprimierenden Bitmap in Pixeln. Hilfsvariable
 static uint32_t source_width_px;
+static uint32_t source_height_px;
+static uint32_t rle_column;
+static uint32_t rle_row;
+static uint32_t rle_pending_blank_rows;
+static bool rle_finished;
 
-int compression_init() {
-    BITMAPINFOHEADER info_hdr_ci;
-    get_info_hdr(&info_hdr_ci);
-    source_width_px = (uint32_t)info_hdr_ci.biWidth;
+static uint8_t five_guys_rows_filled;
+static uint8_t box_valid_columns;
 
-    uint32_t factor_x = ((uint32_t)info_hdr_ci.biWidth + LCD_X_MAXPIXEL - 1U) / LCD_X_MAXPIXEL;
-    uint32_t factor_y = ((uint32_t)info_hdr_ci.biHeight + LCD_Y_MAXPIXEL - 1U) / LCD_Y_MAXPIXEL;
+int compression_init(void)
+{
+    BITMAPINFOHEADER info_hdr;
+
+    RETURN_ON_ERROR(get_info_hdr(&info_hdr));
+
+    source_width_px = (uint32_t)info_hdr.biWidth;
+    source_height_px = (uint32_t)info_hdr.biHeight;
+
+    uint32_t factor_x =
+        (source_width_px + LCD_X_MAXPIXEL - 1U) / LCD_X_MAXPIXEL;
+    uint32_t factor_y =
+        (source_height_px + LCD_Y_MAXPIXEL - 1U) / LCD_Y_MAXPIXEL;
 
     box_width = (uint16_t)((factor_x > factor_y) ? factor_x : factor_y);
-    five_guys_x_offset = 0; //bei verarbeitung von mehreren Bildern hintereinander nötig
-    init_five_guys(); //definition folgt weiter unten
+    CHECK_OR_RETURN(box_width > 0 && box_width <= BOX_MAX, UNSUPPORTED_FORMAT_ERR);
+    CHECK_OR_RETURN(source_width_px <= MAX_SOURCE_WIDTH, UNSUPPORTED_FORMAT_ERR);
+
+    rle_column = 0;
+    rle_row = 0;
+    rle_pending_blank_rows = 0;
+    rle_finished = false;
+    five_guys_x_offset = 0;
+    five_guys_rows_filled = 0;
+
     return COMP_CASE;
 }
 
@@ -163,70 +185,157 @@ int init_five_guys() {
     return EOK;
 }
 
-int fill_five_guys(bool *finished)
+static int decode_next_rle8_row(uint16_t *destination,
+                                bool *row_valid,
+                                bool *finished)
 {
-    uint32_t row = 0;
-    uint32_t column = 0;
-    BITMAPINFOHEADER info_hdr_f;
-    get_info_hdr(&info_hdr_f);
-    uint16_t source_width = info_hdr_f.biWidth;
+    CHECK_OR_RETURN(destination != NULL &&
+                        row_valid != NULL &&
+                        finished != NULL,
+                    INTERNAL_ERR);
+
+    CHECK_OR_RETURN(palette_size > 0, COL_TAB_ERR);
+
+    for (uint32_t column = 0; column < source_width_px; column++) {
+        destination[column] = palette[0];
+    }
+
+    *row_valid = false;
     *finished = false;
-    RETURN_ON_ERROR(init_five_guys());
-    five_guys_x_offset = 0;
 
-    while (row < box_width) {
-        int byte1;
-        int byte2;
+    if (rle_finished) {
+        *finished = true;
+        return EOK;
+    }
 
-        RETURN_ON_ERROR(read_required_byte(&byte1));
-        RETURN_ON_ERROR(read_required_byte(&byte2));
+    if (rle_pending_blank_rows > 0) {
+        CHECK_OR_RETURN(rle_row < source_height_px, FORMAT_ERR);
+        rle_pending_blank_rows--;
+        rle_row++;
+        *row_valid = true;
+        return EOK;
+    }
 
-        //encoded-case:
-        if (byte1 != 0) {
-            CHECK_OR_RETURN((uint32_t)byte2 < palette_size, COL_TAB_ERR);
-            CHECK_OR_RETURN(column + (uint32_t)byte1 <= source_width, FORMAT_ERR);
+    while (true) {
+        int count;
+        int value;
 
-            for (int i = 0; i < byte1; i++) {
-                five_guys[row][column++] = palette[byte2];
+        RETURN_ON_ERROR(read_required_byte(&count));
+        RETURN_ON_ERROR(read_required_byte(&value));
+
+        if (count != 0) {
+            CHECK_OR_RETURN((uint32_t)value < palette_size, COL_TAB_ERR);
+            CHECK_OR_RETURN(
+                rle_row < source_height_px &&
+                    rle_column <= source_width_px &&
+                    (uint32_t)count <= source_width_px - rle_column,
+                FORMAT_ERR);
+
+            for (int i = 0; i < count; i++) {
+                destination[rle_column++] = palette[value];
             }
+
+            *row_valid = true;
             continue;
         }
 
-        if (byte2 == 0) {              /* End of line */
-            column = 0;
-            row++;
-        } else if (byte2 == 1) {       /* End of bitmap */
+        if (value == 0) {
+            CHECK_OR_RETURN(rle_row < source_height_px, FORMAT_ERR);
+            rle_column = 0;
+            rle_row++;
+            *row_valid = true;
+            return EOK;
+        }
+
+        if (value == 1) {
+            rle_finished = true;
             *finished = true;
             return EOK;
-        } else if (byte2 == 2) {       /* Delta */
+        }
+
+        if (value == 2) {
             int delta_x;
             int delta_y;
+
             RETURN_ON_ERROR(read_required_byte(&delta_x));
             RETURN_ON_ERROR(read_required_byte(&delta_y));
 
-            CHECK_OR_RETURN(column + (uint32_t)delta_x <= source_width, FORMAT_ERR);
-            column += (uint32_t)delta_x;
-            row += (uint32_t)delta_y;
-        } 
-        else {                       /* Absolute mode: value literal pixels */
-            uint32_t literal_count = (uint32_t)byte2;
-            CHECK_OR_RETURN(column + literal_count <= source_width, FORMAT_ERR);
+            CHECK_OR_RETURN(
+                rle_row < source_height_px &&
+                    (uint32_t)delta_x <= source_width_px - rle_column &&
+                    (uint32_t)delta_y <= source_height_px - rle_row,
+                FORMAT_ERR);
 
-            for (uint32_t i = 0; i < literal_count; i++) {
-                int palette_index;
-                RETURN_ON_ERROR(read_required_byte(&palette_index));
-                CHECK_OR_RETURN((uint32_t)palette_index < palette_size,
-                                COL_TAB_ERR);
-                five_guys[row][column++] = palette[palette_index];
+            rle_column += (uint32_t)delta_x;
+            *row_valid = true;
+
+            if (delta_y > 0) {
+                rle_pending_blank_rows = (uint32_t)delta_y - 1U;
+                rle_row++;
+                return EOK;
             }
 
-            if ((literal_count & 1U) != 0U) {
-                int padding_byte;
-                RETURN_ON_ERROR(read_required_byte(&padding_byte));
-            }
+            continue;
+        }
+
+        uint32_t literal_count = (uint32_t)value;
+        CHECK_OR_RETURN(
+            rle_row < source_height_px &&
+                rle_column <= source_width_px &&
+                literal_count <= source_width_px - rle_column,
+            FORMAT_ERR);
+
+        for (uint32_t i = 0; i < literal_count; i++) {
+            int palette_index;
+
+            RETURN_ON_ERROR(read_required_byte(&palette_index));
+            CHECK_OR_RETURN((uint32_t)palette_index < palette_size,
+                            COL_TAB_ERR);
+
+            destination[rle_column++] = palette[palette_index];
+        }
+
+        *row_valid = true;
+
+        if ((literal_count & 1U) != 0U) {
+            int padding_byte;
+            RETURN_ON_ERROR(read_required_byte(&padding_byte));
         }
     }
+}
 
+int fill_five_guys(bool *finished, uint8_t *rows_filled)
+{
+    CHECK_OR_RETURN(finished != NULL && rows_filled != NULL, INTERNAL_ERR);
+
+    *finished = false;
+    *rows_filled = 0;
+    five_guys_rows_filled = 0;
+    five_guys_x_offset = 0;
+
+    RETURN_ON_ERROR(init_five_guys());
+
+    for (uint8_t row = 0; row < box_width; row++) {
+        bool row_valid;
+        bool stream_finished;
+
+        RETURN_ON_ERROR(decode_next_rle8_row(five_guys[row],
+                                             &row_valid,
+                                             &stream_finished));
+
+        if (row_valid) {
+            (*rows_filled)++;
+        }
+
+        if (stream_finished) {
+            *finished = true;
+            break;
+        }
+
+        CHECK_OR_RETURN(row_valid, INTERNAL_ERR);
+    }
+
+    five_guys_rows_filled = *rows_filled;
     return EOK;
 }
 
@@ -241,17 +350,27 @@ int fill_five_guys(bool *finished)
  * @retval EOK oder error-Konstante
  ******************************************************************************
  */
- int five_guys_to_box(uint8_t box_width) {
-    init_box_values(); //box-Werte auf 0 setzen
-    //outer-loop: zeilen
-    for (int i=0; i<box_width; i++) {
-        for (int k=0; k<box_width; k++) {
-            box[i][k] = five_guys[i][k+five_guys_x_offset];
+int five_guys_to_box(uint8_t width)
+{
+    RETURN_ON_ERROR(init_box_values());
+    CHECK_OR_RETURN(five_guys_rows_filled > 0, INDEX_ERR);
+    CHECK_OR_RETURN(five_guys_x_offset < source_width_px, INDEX_ERR);
+
+    uint32_t remaining_columns = source_width_px - five_guys_x_offset;
+    box_valid_columns = (remaining_columns < width)
+                            ? (uint8_t)remaining_columns
+                            : width;
+
+    for (uint8_t row = 0; row < five_guys_rows_filled; row++) {
+        for (uint8_t column = 0; column < box_valid_columns; column++) {
+            box[row][column] =
+                five_guys[row][five_guys_x_offset + column];
         }
     }
-    five_guys_x_offset = five_guys_x_offset + box_width;
+
+    five_guys_x_offset += width;
     return EOK;
- }
+}
 
 /**
  ******************************************************************************
@@ -285,43 +404,44 @@ int fill_five_guys(bool *finished)
  * @retval comp_color
  ******************************************************************************
  */
-//lokale hilfsfunktion zur farbermittlung aus Durchschnittswerten:
-static uint16_t get_avg_color(uint8_t red, uint8_t green, uint8_t blue) {
-    uint16_t retval = INTERNAL_ERR;
-    return retval = ((red >> 3) << REDSHARE_SHIFT) | ((green >> 2) << GREEMSHARE_SHIFT1) | (blue >> 3); 
-}
 
- uint8_t calculate_avgcolor_index() {
-    uint32_t red_avg = 0;
-    uint32_t green_avg = 0;
-    uint32_t blue_avg = 0;
-    //addiert jeweils farbwerte der box-zusammen. Ergebnisse in jew. obige avg-Variable
-    for (int row = 0; row < box_width; row++){
-        for (int column=0; column<box_width; column++){
-            red_avg = red_avg + (uint32_t) get_rgb_share(box[row][column], 'r');
-            green_avg = green_avg + (uint32_t) get_rgb_share(box[row][column], 'g');
-            blue_avg = blue_avg + (uint32_t) get_rgb_share(box[row][column], 'b');
+ uint8_t calculate_avgcolor_index(void)
+{
+    uint32_t red_sum = 0;
+    uint32_t green_sum = 0;
+    uint32_t blue_sum = 0;
+
+    for (uint8_t row = 0; row < five_guys_rows_filled; row++) {
+        for (uint8_t column = 0; column < box_valid_columns; column++) {
+            red_sum += (uint32_t)get_rgb_share(box[row][column], 'r');
+            green_sum += (uint32_t)get_rgb_share(box[row][column], 'g');
+            blue_sum += (uint32_t)get_rgb_share(box[row][column], 'b');
         }
     }
-    //durchschnitte der einzelnen farbwerte berechnen
-    uint32_t pixel_count = box_width * box_width; //anzahl pixel, die komprimiert werden
-    red_avg = red_avg/pixel_count;
-    green_avg = green_avg/pixel_count;
-    blue_avg = blue_avg/pixel_count;
 
-    //nearest-search for matching color(exact-match bei distance=0):
-    uint32_t best_distance = UINT32_MAX; //exceeds uint16_t
+    uint32_t pixel_count =
+        (uint32_t)five_guys_rows_filled * box_valid_columns;
+    CHECK_OR_RETURN(pixel_count > 0, INTERNAL_ERR);
+
+    uint32_t red_avg = red_sum / pixel_count;
+    uint32_t green_avg = green_sum / pixel_count;
+    uint32_t blue_avg = blue_sum / pixel_count;
+
+    uint32_t best_distance = UINT32_MAX;
     uint8_t best_index = 0;
 
     for (uint32_t i = 0; i < palette_size; i++) {
-        int32_t red_diff = ((int32_t)get_rgb_share(palette[i], 'r') - (int32_t)red_avg) * 8;
-        int32_t green_diff = ((int32_t)get_rgb_share(palette[i], 'g') - (int32_t)green_avg) * 4;
-        int32_t blue_diff = ((int32_t)get_rgb_share(palette[i], 'b') - (int32_t)blue_avg) * 8;
+        int32_t red_diff =
+            ((int32_t)get_rgb_share(palette[i], 'r') - (int32_t)red_avg) * 8;
+        int32_t green_diff =
+            ((int32_t)get_rgb_share(palette[i], 'g') - (int32_t)green_avg) * 4;
+        int32_t blue_diff =
+            ((int32_t)get_rgb_share(palette[i], 'b') - (int32_t)blue_avg) * 8;
 
         uint32_t distance = (uint32_t)(
-            (red_diff * red_diff) +
-            (green_diff * green_diff) +
-            (blue_diff * blue_diff)
+            red_diff * red_diff +
+            green_diff * green_diff +
+            blue_diff * blue_diff
         );
 
         if (distance < best_distance) {
@@ -329,8 +449,9 @@ static uint16_t get_avg_color(uint8_t red, uint8_t green, uint8_t blue) {
             best_index = (uint8_t)i;
         }
     }
+
     return best_index;
-} 
+}
 
  /**
  ******************************************************************************
