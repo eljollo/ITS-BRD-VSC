@@ -136,13 +136,13 @@ int init_five_guys() {
  * @retval bool bm_finished, false, wenn dateiende (noch) nicht erreicht wurde.
  ******************************************************************************
  */
- bool fill_five_guys() {
+ int fill_five_guys(bool *bm_finished) {
    int first_byte = nxt_chr();
    CHECK_OR_RETURN(first_byte != EOF, READ_ERR);
    int second_byte = nxt_chr();
    CHECK_OR_RETURN(second_byte != EOF, READ_ERR);
 
-   bool filling_finished = false;
+   *bm_finished = false;
 
    int line = 0; //line_number
    switch (first_byte) {
@@ -152,11 +152,11 @@ int init_five_guys() {
         line = line+1;
         //prüft, ob noch zeilen befüllt werden dürfen
         if (line == box_width) {
-            return filling_finished;
+            return *bm_finished;
         }
         break;
         case 0x01:
-        filling_finished = true;
+        *bm_finished = true;
         break;
         return EOF;
         case 0x02:
@@ -175,7 +175,7 @@ int init_five_guys() {
         five_guys[line][j]= palette[second_byte]; //i = pencil_tip.y evtl.
         }
  }
- return filling_finished;
+ return EOK;
  }
 
  /**
@@ -238,33 +238,57 @@ static uint16_t get_avg_color(uint8_t red, uint8_t green, uint8_t blue) {
     uint16_t retval = INTERNAL_ERR;
     return retval = ((red >> 3) << REDSHARE_SHIFT) | ((green >> 2) << GREEMSHARE_SHIFT1) | (blue >> 3); 
 }
-//2d-box-array als parameter ggf.
+
  uint8_t calculate_avgcolor_index() {
     uint8_t retval_index = 0;
     uint16_t red_avg = 0;
     uint16_t green_avg = 0;
     uint16_t blue_avg = 0;
     //addiert jeweils farbwerte der box-zusammen
-    for (int i = 0; i < box_width; i++){
-        for (int j=0; j<box_width; j++){
-            red_avg = red_avg + get_rgb_share(box[i][j], 'r');
-            green_avg = green_avg + get_rgb_share(box[i][j], 'g');
-            blue_avg = blue_avg + get_rgb_share(box[i][j], 'b');
+    for (int row = 0; row < box_width; row++){
+        for (int column=0; column<box_width; column++){
+            red_avg = red_avg + get_rgb_share(box[row][column], 'r');
+            green_avg = green_avg + get_rgb_share(box[row][column], 'g');
+            blue_avg = blue_avg + get_rgb_share(box[row][column], 'b');
         }
     }
     //durchschnitte der einzelnen farbwerte berechnen
-    red_avg = (uint8_t)red_avg/box_width;
-    green_avg = (uint8_t)green_avg/box_width;
-    blue_avg = (uint8_t)blue_avg/box_width;
-    //calculate_color:
-    //get_color_index_from farbpalette
+    uint8_t pixel_count = box_width * box_width; //anzahl pixel, die komprimiert werden
+    red_avg = (uint8_t)red_avg/pixel_count;
+    green_avg = (uint8_t)green_avg/pixel_count;
+    blue_avg = (uint8_t)blue_avg/pixel_count;
+
+    //searching for exact color-match in farbpalette:
     for (uint32_t i=0; i<palette_size; i++) {
         if (palette[i] == get_avg_color(red_avg, green_avg, blue_avg)){
-            retval_index = palette[i];
+            retval_index = i;
             return retval_index;
         }
     }
-    return retval_index; //default-/error-return
+    //nearest-search, if no exact color-match found:
+    uint32_t best_distance = UINT32_MAX; //exceeds uint16_t
+    uint8_t best_index = 0;
+
+    for (uint32_t i = 0; i < palette_size; i++) {
+        int32_t red_diff =
+            ((int32_t)get_rgb_share(palette[i], 'r') - (int32_t)red_avg) * 8;
+        int32_t green_diff =
+            ((int32_t)get_rgb_share(palette[i], 'g') - (int32_t)red_avg) * 4;
+        int32_t blue_diff =
+            ((int32_t)get_rgb_share(palette[i], 'b') - (int32_t)blue_avg) * 8;
+
+        uint32_t distance = (uint32_t)(
+            (red_diff * red_diff) +
+            (green_diff * green_diff) +
+            (blue_diff * blue_diff)
+        );
+
+        if (distance < best_distance) {
+            best_distance = distance;
+            best_index = (uint8_t)i;
+        }
+    }
+    return best_index;
 } 
 
  /**

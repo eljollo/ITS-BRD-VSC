@@ -81,11 +81,11 @@ int init_box_values();
  * @brief   Speichert 16Bit-Farbwerte der Pixel von maximal 5 Zeilen der Bitmap in five-guys-Array.
             Wird vor jeder Befüllung des Arrays zur zeilenweisen Display-Darstellung aufgerufen.
 
- * @param void
- * @retval bool bm_finished, false, wenn dateiende (noch) nicht erreicht wurde.
+ * @param  bool *bm_finished
+ * @retval error-Constant, bzw. EOK
  ******************************************************************************
  */
- bool fill_five_guys();  
+ int fill_five_guys(bool *bm_finished);
 
  /**
  ******************************************************************************
