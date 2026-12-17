@@ -78,6 +78,7 @@ static uint32_t source_width_px;
 static uint32_t source_height_px;
 static uint32_t rle_column;
 static uint32_t rle_row;
+//anzahl "leerer Zeilen nach delta offset", 
 static uint32_t rle_pending_blank_rows;
 static bool rle_finished;
 
@@ -176,6 +177,7 @@ int init_five_guys() {
     return EOK;
 }
 
+//hilfsfunktion existiert für korrektes handling von delta-escape-Fällen
 //liest pro Aufruf nächste Zeile der zu komprimierenden Bitmap ein, und schreibt diese an übergebene destination(bei aufruf five_guys übergeben)
 static int decode_next_rle8_row(uint16_t *destination, bool *row_valid, bool *finished) {
     CHECK_OR_RETURN(destination != NULL && row_valid != NULL && finished != NULL, INTERNAL_ERR);
@@ -192,6 +194,8 @@ static int decode_next_rle8_row(uint16_t *destination, bool *row_valid, bool *fi
         *finished = true;
         return EOK;
     }
+    
+    //sorgt für Rückgabe leerer Zeile im Delta-Offset-Fall
     if (rle_pending_blank_rows > 0) {
         CHECK_OR_RETURN(rle_row < source_height_px, FORMAT_ERR);
         rle_pending_blank_rows--;
