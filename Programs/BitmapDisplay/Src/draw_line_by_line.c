@@ -151,27 +151,21 @@ static int fill_bmp_row(bool *bm_finished) {
  * @retval EOK bei erfolgreichem durchlauf sonst error-Constant
  ******************************************************************************
  */
-static int fill_bmp_row_compressed(bool *bm_finished, bool *row_available)
-{
+static int fill_bmp_row_compressed(bool *bm_finished, bool *row_available) {
     uint8_t rows_filled;
-
     RETURN_ON_ERROR(fill_five_guys(bm_finished, &rows_filled));
     *row_available = rows_filled > 0;
-
     if (!*row_available) {
         return EOK;
-    }
-
+      } 
+    //grenz-index, ab der mit hintergrundfarbe befüllt wird berechnen 
     uint16_t output_width = compression_output_width();
-
     for (uint16_t i = 0; i < output_width; i++) {
         bmp_row[i] = palette[compress_pixels_to_color()];
-    }
-
+      }
     for (uint16_t i = output_width; i < LCD_X_MAXPIXEL; i++) {
         bmp_row[i] = BLACK;
-    }
-
+      }
     return EOK;
 }
 
