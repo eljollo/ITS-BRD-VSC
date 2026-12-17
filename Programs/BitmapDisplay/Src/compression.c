@@ -69,8 +69,8 @@ static uint16_t five_guys_x_offset;
  */
 
 //lokale vergleichsfunktion, für Bestimmung von Komprimierungsfaktor benötigt
-static uint32_t min(uint32_t param1, uint32_t param2) {
-    return (param1 < param2) ? param1 : param2;
+static uint32_t  min(uint32_t param1, uint32_t param2) {
+    return (param1 < param2) ? param2 : param1;
 }
 
 //breite der zu komprimierenden Bitmap in Pixeln. Hilfsvariable
@@ -78,6 +78,7 @@ static uint32_t source_width_px;
 static uint32_t source_height_px;
 static uint32_t rle_column;
 static uint32_t rle_row;
+//anzahl "leerer Zeilen nach delta offset", 
 static uint32_t rle_pending_blank_rows;
 static bool rle_finished;
 
@@ -176,7 +177,8 @@ int init_five_guys() {
     return EOK;
 }
 
-//liest pro Aufruf nächste Zeile der zu komprimierenden Bitmap ein.
+//hilfsfunktion existiert für korrektes handling von delta-escape-Fällen
+//liest pro Aufruf nächste Zeile der zu komprimierenden Bitmap ein, und schreibt diese an übergebene destination(bei aufruf five_guys übergeben)
 static int decode_next_rle8_row(uint16_t *destination, bool *row_valid, bool *finished) {
     CHECK_OR_RETURN(destination != NULL && row_valid != NULL && finished != NULL, INTERNAL_ERR);
     CHECK_OR_RETURN(palette_size > 0, COL_TAB_ERR);
@@ -192,6 +194,8 @@ static int decode_next_rle8_row(uint16_t *destination, bool *row_valid, bool *fi
         *finished = true;
         return EOK;
     }
+    
+    //sorgt für Rückgabe leerer Zeile im Delta-Offset-Fall
     if (rle_pending_blank_rows > 0) {
         CHECK_OR_RETURN(rle_row < source_height_px, FORMAT_ERR);
         rle_pending_blank_rows--;
@@ -206,7 +210,7 @@ static int decode_next_rle8_row(uint16_t *destination, bool *row_valid, bool *fi
 
         RETURN_ON_ERROR(read_required_byte(&byte1));
         RETURN_ON_ERROR(read_required_byte(&byte2));
-
+        
         if (byte1 != 0) {
             CHECK_OR_RETURN((uint32_t)byte2 < palette_size, COL_TAB_ERR);
             CHECK_OR_RETURN(
@@ -222,41 +226,43 @@ static int decode_next_rle8_row(uint16_t *destination, bool *row_valid, bool *fi
             *row_valid = true;
             continue;
         }
-        if (byte2 == 0) {
-            CHECK_OR_RETURN(rle_row < source_height_px, FORMAT_ERR);
-            rle_column = 0;
-            rle_row++;
-            *row_valid = true;
-            return EOK;
-        }
-        if (byte2 == 1) {
-            rle_finished = true;
-            *finished = true;
-            return EOK;
-        }
-        if (byte2 == 2) {
-            int delta_x;
-            int delta_y;
-
-            RETURN_ON_ERROR(read_required_byte(&delta_x));
-            RETURN_ON_ERROR(read_required_byte(&delta_y));
-
-            CHECK_OR_RETURN(rle_row < source_height_px &&
-                    (uint32_t)delta_x <= source_width_px - rle_column &&
-                    (uint32_t)delta_y <= source_height_px - rle_row,
-                    FORMAT_ERR);
-
-            rle_column += (uint32_t)delta_x;
-            *row_valid = true;
-
-            if (delta_y > 0) {
-                rle_pending_blank_rows = (uint32_t)delta_y - 1U;
+        switch (byte2) {
+            case 0:
+                CHECK_OR_RETURN(rle_row < source_height_px, FORMAT_ERR);
+                rle_column = 0;
                 rle_row++;
+                *row_valid = true;
                 return EOK;
-            }
-            continue;
-        }
-        uint32_t literal_count = (uint32_t)byte2;
+                break;
+            case 1:
+                rle_finished = true;
+                *finished = true;
+                return EOK;
+                break;
+            case 2:
+                int delta_x = 0;
+                int delta_y = 0;
+
+                RETURN_ON_ERROR(read_required_byte(&delta_x));
+                RETURN_ON_ERROR(read_required_byte(&delta_y));
+
+                CHECK_OR_RETURN(rle_row < source_height_px &&
+                                (uint32_t)delta_x <= source_width_px - rle_column &&
+                                (uint32_t)delta_y <= source_height_px - rle_row,
+                                FORMAT_ERR);
+
+                rle_column += (uint32_t)delta_x;
+                *row_valid = true;
+
+                if (delta_y > 0) {
+                    rle_pending_blank_rows = (uint32_t)delta_y - 1U;
+                    rle_row++;
+                    return EOK;
+                }
+                continue;
+                break;
+            default:
+            uint32_t literal_count = (uint32_t)byte2;
         CHECK_OR_RETURN(rle_row < source_height_px &&
                         rle_column <= source_width_px &&
                         literal_count <= source_width_px - rle_column,
@@ -273,6 +279,9 @@ static int decode_next_rle8_row(uint16_t *destination, bool *row_valid, bool *fi
             int padding_byte;
             RETURN_ON_ERROR(read_required_byte(&padding_byte));
         }
+            }
+            
+        
     }
 }
 /**
@@ -395,7 +404,7 @@ int five_guys_to_box(uint8_t width) {
     uint32_t red_avg = red_sum / pixel_count;
     uint32_t green_avg = green_sum / pixel_count;
     uint32_t blue_avg = blue_sum / pixel_count;
-
+    //return make_color()
     uint32_t best_distance = UINT32_MAX;
     uint8_t best_index = 0;
 

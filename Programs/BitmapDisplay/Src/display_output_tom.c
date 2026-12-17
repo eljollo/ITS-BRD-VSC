@@ -8,13 +8,13 @@
  */
 
 // ========== INCLUDES ==========
-#include "display_output_tom.h"
+#include "../Inc/display_output_tom.h"
 #include "LCD_GUI.h"
 #include "LCD_general.h"
-#include "color_handling_tom.h"
-#include "errorhandler.h"
-#include "headercheck_tom.h"
-#include "input.h"
+#include "../Inc/color_handling_tom.h"
+#include "../Inc/errorhandler.h"
+#include "../Inc/headercheck_tom.h"
+#include "../Inc/input.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -28,6 +28,13 @@ static Coordinate pencil_tip;
 
 // ========== FUNKTIONEN ==========
 // KOORDINATEN INITIIEREN (x=0, y=320)
+/**
+ ******************************************************************************
+ * @author  Thomas Ramba, Matr.Num.: 2842594
+ * @brief   initialisiert den "Stift" also die x- und y-Koordinate für die draw
+ * Funktionen.
+ ******************************************************************************
+ */
 static void init_pencil(void) {
    pencil_tip.x = START_X;
    pencil_tip.y = LCD_Y_MAXPIXEL - 1;
@@ -44,37 +51,146 @@ int travel_distance_to_pixelstart(void) {
    return EOK;
 }
 
-// NORMAL DRAWING (encoded mode)
-// - erstes Byte gibt Anzahl an Pixeln an, zweites Byte den Farbcode
+// =====================================
+// ========== PIXEL FÜR PIXEL ==========
+// =====================================
+// HILFSMETHODEN FÜR ESCAPE (ERSTES BYTE=0)
 
-// ESCAPE (encoded mode)
-// - erstes Byte 0 und zweites Byte 0, 1 oder 2
-// - zweites Byte == 0 : end of line
-// - zweites Byte == 1 : end of bitmap
-// - zweites Byte == 2 : nächste 2 Bytes: unsigned value horizontal & vertical
-// offset
-// --> einfluss auf coordinaten
-
-// HILFSMETHODEN FÜR ESCAPE (erstes Byte==0)
 // 0x00 & 0x00 (new line)
+/**
+ ******************************************************************************
+ * @author  Thomas Ramba, Matr.Num.: 2842594
+ * @brief   führt Zeilenumbruch aus (x-Koordinate wird auf Zeilenanfang
+ * zurückgesetzt, y-Koordinate dekrementiert).
+ * @return  liefert fehlerwert genutzter Hilfsfunktionen bzw. EOK bei Erfolg.
+ ******************************************************************************
+ */
 static void new_line(void) {
    pencil_tip.x = START_X;
    pencil_tip.y--;
 }
 
 // 0x00 & 0x02 (delta)
+/**
+ ******************************************************************************
+ * @author  Thomas Ramba, Matr.Num.: 2842594
+ * @brief   Hilfsfunktion um das "Delta" (1. Byte: 0x00; 2. Byte: 0x02)
+ * umzusetzen. Die zwei Folgebytes (x- und y-Offset) werden gelesen und abhängig
+ * von den Offsets x und y des pencil_tip gesetzt.
+ * @return  liefert fehlerwert genutzter Hilfsfunktionen bzw. EOK bei Erfolg.
+ ******************************************************************************
+ */
 static int delta(void) {
    int first_byte = nxt_chr();
    CHECK_OR_RETURN(first_byte != EOF, READ_ERR);
-
    int second_byte = nxt_chr();
    CHECK_OR_RETURN(second_byte != EOF, READ_ERR);
+   
    pencil_tip.x += first_byte;
    pencil_tip.y -= second_byte;
    return EOK;
 }
 
+// ENCODED MODUS HILFSFUNKTION
+/**
+ ******************************************************************************
+ * @author  Thomas Ramba, Matr.Num.: 2842594
+ * @brief   führt "ecoded drawing" aus. ausgehend vom 1. Byte wird entsprechende
+ * Anzahl an Pixeln mit Farbreferenz des zweiten Byte auf Display ausgegeben.
+ * @param   first_byte - erstes gelesenes Byte.
+ * @param   second_byte - zweites gelesenes Byte.
+ * @return  liefert fehlerwert genutzter Hilfsfunktionen bzw. EOK bei Erfolg.
+ ******************************************************************************
+ */
+static int encoded_drawing(int first_byte, int second_byte) {
+   CHECK_OR_RETURN((uint32_t)second_byte < palette_size, COL_TAB_ERR);
+   for (int i = 0; i < first_byte; i++) {
+      if (pencil_tip.x < LCD_WIDTH && pencil_tip.y < LCD_HEIGHT) {
+         GUI_drawPoint(pencil_tip, palette[second_byte], DOT_PIXEL_1X1,
+                       DOT_FILL_AROUND);
+      }
+      pencil_tip.x++;
+   }
+   return EOK;
+}
+
+// ABSOLUT MODUS HILFSFUNKTION
+/**
+ ******************************************************************************
+ * @author  Thomas Ramba, Matr.Num.: 2842594
+ * @brief   fürht "absolute drawing" aus. abhängig vom zweiten gelesenen Byte
+ * sind die folgenden Bytes als einzelne Farbcodes definiert und werden
+ * entsprechend auf das Display ausgegeben.
+ * @param   second_byte - zweites Byte wird übergeben.
+ * @return  liefert fehlerwert genutzter Hilfsfunktionen bzw. EOK bei Erfolg.
+ ******************************************************************************
+ */
+static int absolute_drawing(int second_byte) {
+   for (int i = 0; i < second_byte; i++) {
+      int absolute_byte = nxt_chr();
+      CHECK_OR_RETURN(absolute_byte != EOF, READ_ERR);
+      CHECK_OR_RETURN((uint32_t)absolute_byte < palette_size, COL_TAB_ERR);
+      if (pencil_tip.x < LCD_WIDTH && pencil_tip.y < LCD_HEIGHT) {
+         GUI_drawPoint(pencil_tip, palette[absolute_byte], DOT_PIXEL_1X1,
+                       DOT_FILL_AROUND);
+      }
+      pencil_tip.x++;
+   }
+   if (second_byte % 2 != 0) {
+      CHECK_OR_RETURN((nxt_chr() != EOF), READ_ERR);
+   }
+   return EOK;
+}
+
+// SWITCH CASE OUTSOURCED (wegen zu hoher kognitiver Komplexität)
+/**
+ ******************************************************************************
+ * @author  Thomas Ramba, Matr.Num.: 2842594
+ * @brief   führt ein switch-case aus, in dem unterschieden wird welche Aktion
+ * den eingelesenen zwei Byte zu folgen hat und ruft entsprechende Funktion(en)
+ * auf.
+ * @param   first_byte - erstes gelesenes Byte.
+ * @param   bm_finished - bool ob bild bereits vollst. dargestellt.
+ * @param   second_byte - zweites gelesenes Byte.
+ * @return  liefert fehlerwert genutzter Hilfsfunktionen bzw. EOK bei Erfolg.
+ ******************************************************************************
+ */
+static int switch_case_outsourced(int first_byte, bool *bm_finished,
+                                  int second_byte) {
+   switch (first_byte) {
+   case 0x00:
+      switch (second_byte) {
+      case 0x00: // ESCAPE: END OF LINE
+         new_line();
+         break;
+      case 0x01: // ESCAPE: END OF BITMAP
+         *bm_finished = true;
+         return EOK;
+         break;
+      case 0x02: // DELTA
+         RETURN_ON_ERROR(delta());
+         break;
+      default: // ABSOLUT MODUS (0x03 bis 0xFF)
+         RETURN_ON_ERROR(absolute_drawing(second_byte));
+         break;
+      }
+   default: // ENCODED MODE & ERSTES BYTE > 0x00
+      RETURN_ON_ERROR(encoded_drawing(first_byte, second_byte));
+      break;
+   }
+   return EOK;
+}
+
 // BITMAP EINLESEN UND PIXEL MALEN
+/**
+ ******************************************************************************
+ * @author  Thomas Ramba, Matr.Num.: 2842594
+ * @brief   liest zwei Byte, bestimmt ob Bild zuende ist und ruft dann
+ * switch_case_outsourced auf um auf eingelesene Bytes zu reagieren.
+ * @param   bm_finished - bool ob bild bereits vollst. dargestellt.
+ * @return  liefert fehlerwert genutzter Hilfsfunktionen bzw. EOK bei Erfolg.
+ ******************************************************************************
+ */
 static int draw_pixel(bool *bm_finished) {
    int first_byte = nxt_chr();
    CHECK_OR_RETURN(first_byte != EOF, READ_ERR);
@@ -87,46 +203,15 @@ static int draw_pixel(bool *bm_finished) {
    *bm_finished = true;
    return EOK;
    }
-   if (first_byte > 0x00) {
-      CHECK_OR_RETURN((uint32_t)second_byte < palette_size, COL_TAB_ERR);
-      for (int i = 0; i < first_byte; i++) {
-         if (pencil_tip.x < LCD_WIDTH && pencil_tip.y < LCD_HEIGHT) {
-            GUI_drawPoint(pencil_tip, palette[second_byte], DOT_PIXEL_1X1,
-                          DOT_FILL_AROUND);
-         }
-         pencil_tip.x++;
-      }
-   }
-   if (first_byte == 0x00 && second_byte == 0x00) {
-      new_line();
-   }
-   if (first_byte == 0x00 && second_byte == 0x01) {
-      *bm_finished = true;
-      return EOK;
-   }
-   if (first_byte == 0x00 && second_byte == 0x02) {
-      RETURN_ON_ERROR(delta());
-   }
-   if (first_byte == 0x00 && second_byte > 0x02) { // ABSOLUTE MODUS
-      for (int i = 0; i < second_byte; i++) {
-         int absolute_byte = nxt_chr();
-         CHECK_OR_RETURN(absolute_byte != EOF, READ_ERR);
-         CHECK_OR_RETURN((uint32_t)absolute_byte < palette_size, COL_TAB_ERR);
-         if (pencil_tip.x < LCD_WIDTH && pencil_tip.y < LCD_HEIGHT) {
-            GUI_drawPoint(pencil_tip, palette[absolute_byte], DOT_PIXEL_1X1,
-                          DOT_FILL_AROUND);
-         }
-         pencil_tip.x++;
-      }
-      if (second_byte % 2 != 0) {
-         CHECK_OR_RETURN((nxt_chr() != EOF), READ_ERR);
-      }
-   }
+   
+ RETURN_ON_ERROR(
+       switch_case_outsourced(first_byte, bm_finished, second_byte));
+
    return EOK;
 }
 
 // BITMAP AUF DISPLAY DARSTELLEN
-int draw_on_display(void) {
+int draw_on_display(int status) {
    init_pencil();
    bool bm_finished = false;
    while (!bm_finished) {

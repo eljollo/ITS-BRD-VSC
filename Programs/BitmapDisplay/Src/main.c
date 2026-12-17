@@ -86,6 +86,9 @@ int main(void) {
          status = compression_init(); //warum => status = 1280 danach?
          compression = COMP_CASE;
       }
+      if (status == UNSUPPORTED_FORMAT_ERR) {
+         wait_for_s_i(BUTTON_S5);
+      }
       if (status == EOK || status == COMP_CASE) {
          // liest, konvertiert, und speichert Palette
          status = read_convert_save_palette();
@@ -96,7 +99,6 @@ int main(void) {
       if (status == EOK) {
          status = draw_on_display(compression);
       }
-
       /* Naechste Datei oeffnen, BITMAP-Header einlesen + pruefen und auf dem
          Display ausgeben; danach wartet input_file_header() selbst ohne
          Textausgabe auf S5 (PF5) und loescht dann das Display -- ein
