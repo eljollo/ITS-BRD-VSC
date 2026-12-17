@@ -8,13 +8,13 @@
  */
 
 // ========== INCLUDES ==========
-#include "display_output_tom.h"
+#include "../Inc/display_output_tom.h"
 #include "LCD_GUI.h"
 #include "LCD_general.h"
-#include "color_handling_tom.h"
-#include "errorhandler.h"
-#include "headercheck_tom.h"
-#include "input.h"
+#include "../Inc/color_handling_tom.h"
+#include "../Inc/errorhandler.h"
+#include "../Inc/headercheck_tom.h"
+#include "../Inc/input.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -211,7 +211,7 @@ static int draw_pixel(bool *bm_finished) {
 }
 
 // BITMAP AUF DISPLAY DARSTELLEN
-int draw_on_display(void) {
+int draw_on_display(int status) {
    init_pencil();
    bool bm_finished = false;
    while (!bm_finished) {

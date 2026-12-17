@@ -274,7 +274,7 @@ static int fill_bmp_row_compressed(bool *bm_finished, bool *row_available) {
 int draw_on_display(int status) {
    //für den fall dass komprimiert werden muss:
    if (status == COMP_CASE) {
-      init_pencil();
+      init_pencil(); //am anfang unabh. von fall aufrufen
       bool bm_finished = false;
       while (!bm_finished) {
          bool row_available = false;

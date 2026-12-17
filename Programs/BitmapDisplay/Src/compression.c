@@ -69,8 +69,8 @@ static uint16_t five_guys_x_offset;
  */
 
 //lokale vergleichsfunktion, für Bestimmung von Komprimierungsfaktor benötigt
-static uint32_t min(uint32_t param1, uint32_t param2) {
-    return (param1 < param2) ? param1 : param2;
+static uint32_t  min(uint32_t param1, uint32_t param2) {
+    return (param1 < param2) ? param2 : param1;
 }
 
 //breite der zu komprimierenden Bitmap in Pixeln. Hilfsvariable
@@ -404,7 +404,7 @@ int five_guys_to_box(uint8_t width) {
     uint32_t red_avg = red_sum / pixel_count;
     uint32_t green_avg = green_sum / pixel_count;
     uint32_t blue_avg = blue_sum / pixel_count;
-
+    //return make_color()
     uint32_t best_distance = UINT32_MAX;
     uint8_t best_index = 0;
 
